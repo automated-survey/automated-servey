@@ -1,6 +1,7 @@
 import {
   Bot,
   Clock,
+  Globe,
   LayoutDashboard,
   ListChecks,
   type LucideIcon,
@@ -42,6 +43,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: "Automation",
     icon: Workflow,
     description: "Scheduled workflows and execution history.",
+  },
+  {
+    href: "/browser",
+    label: "Browser assistant",
+    icon: Globe,
+    description: "Open allowlisted survey pages with approval checkpoints. Never submits.",
   },
   {
     href: "/assistant",

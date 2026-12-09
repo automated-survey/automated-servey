@@ -14,6 +14,27 @@ from app.core.logging import configure_logging
 from app.services.errors import ServiceError
 
 
+def _recover_browser_runs(logger: logging.Logger) -> None:
+    """Runs left open by a crash or restart have lost their browser. Mark them failed."""
+    from app.browser.store import recover_interrupted_runs
+    from app.core.database import get_sessionmaker
+
+    try:
+        with get_sessionmaker()() as db:
+            n = recover_interrupted_runs(db)
+        if n:
+            logger.warning("marked %d interrupted browser run(s) as failed", n)
+    except Exception as exc:  # noqa: BLE001 - the API must start even if the DB is down
+        logger.warning("could not check for interrupted browser runs: %s", exc)
+
+
+def _stop_browser_executor() -> None:
+    from app.browser.executor import get_executor
+
+    if get_executor.cache_info().currsize:
+        get_executor().shutdown()
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level, settings.log_json)
@@ -22,8 +43,10 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         logger.info("starting %s (%s)", settings.app_name, settings.app_env)
+        _recover_browser_runs(logger)
         yield
         logger.info("shutting down")
+        _stop_browser_executor()
 
     app = FastAPI(
         title=f"{settings.app_name} API",
