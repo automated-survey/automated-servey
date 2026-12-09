@@ -23,6 +23,7 @@ Errors are `{"detail": "..."}` (or a list of field errors for 422).
 | PATCH | `/surveys/{id}` | Partial update. Cannot change `status` or `platform_id`. |
 | POST | `/surveys/{id}/status` | `{status, note?}`. 409 if the transition is not allowed. Appends a history event. |
 | GET | `/surveys/{id}/events` | Status history, oldest first. |
+| GET | `/surveys/events/recent` | Latest status changes across all surveys, with survey title and platform. Query: `limit` (≤200). Used by History. |
 | DELETE | `/surveys/{id}` | 204. Deletes its history too. |
 
 ### Rules
@@ -53,3 +54,26 @@ rejected, expired → (final)
 
 ## Assistant
 See [AI_INTEGRATION.md](AI_INTEGRATION.md).
+
+## Earnings
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/earnings` | List. Query: `survey_id`, `platform_id`, `status`. |
+| POST | `/earnings` | `{platform_id, survey_id?, amount, currency, status?, note?}`. One reward per survey (409). Only completed (or later rejected) surveys can get one (422 otherwise). |
+| PATCH | `/earnings/{id}` | Edit amount, currency, note. |
+| POST | `/earnings/{id}/confirm` | pending → confirmed. Adds a `reward_updated` notification. |
+| POST | `/earnings/{id}/reverse` | pending/confirmed → reversed. Reversed is final (409 after). |
+| DELETE | `/earnings/{id}` | 204. |
+| GET | `/earnings/summary` | Per currency: pending, confirmed, reversed, paid_out, adjustments, balance, hours on confirmed surveys, per-hour rate (null when no time recorded); plus a monthly series. Currencies are never added together. |
+| GET/POST | `/transactions` | Redemptions, withdrawals, adjustments. |
+| PATCH/DELETE | `/transactions/{id}` | Change status or delete. |
+
+## Notifications
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/notifications` | Newest first. Query: `unread` (bool), `limit` (≤200). |
+| GET | `/notifications/unread-count` | `{unread}`. |
+| POST | `/notifications/{id}/read` | Mark one read. |
+| POST | `/notifications/read-all` | Mark all read. |
+
+Status changes create notifications: awaiting review → `approval_required`, completed → `record_reward`, expired/unavailable → `survey_unavailable`.

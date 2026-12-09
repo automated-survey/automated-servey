@@ -14,6 +14,7 @@ describe("formToInput", () => {
       estimated_reward: null,
       reward_currency: null,
       estimated_duration_minutes: null,
+      time_spent_minutes: null,
       expires_at: null,
       description: null,
       status: "available",
@@ -28,6 +29,8 @@ describe("formToInput", () => {
   it.each([
     [{ platform_id: "" }, "Choose a platform."],
     [{ title: "  " }, "Title is required."],
+    [{ time_spent_minutes: "-3" }, "Time spent must be a whole number of minutes (0 to 1440)."],
+    [{ time_spent_minutes: "2000" }, "Time spent must be a whole number of minutes (0 to 1440)."],
     [{ estimated_reward: "1.234" }, "Reward must be a number with at most 2 decimals."],
     [{ estimated_reward: "abc" }, "Reward must be a number with at most 2 decimals."],
     [{ estimated_reward: "2", reward_currency: " " }, "Add a currency for the reward."],

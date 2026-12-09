@@ -65,6 +65,7 @@ class SurveyUpdate(BaseModel):
     estimated_reward: Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)] | None = None
     reward_currency: Currency | None = None
     estimated_duration_minutes: Annotated[int, Field(gt=0, le=24 * 60)] | None = None
+    time_spent_minutes: Annotated[int, Field(ge=0, le=24 * 60)] | None = None
     survey_url: AnyHttpUrl | None = None
     expires_at: datetime | None = None
     metadata: dict[str, Any] | None = None
@@ -98,6 +99,7 @@ class SurveyRead(BaseModel):
     estimated_reward: Decimal | None
     reward_currency: str | None
     estimated_duration_minutes: int | None
+    time_spent_minutes: int | None
     survey_url: str | None
     status: SurveyStatus
     allowed_next_statuses: list[SurveyStatus]
@@ -137,3 +139,9 @@ class SurveySummary(BaseModel):
     # Estimates only; never confirmed income.
     open_estimated_rewards: list[CurrencyAmount]
     completed_estimated_rewards: list[CurrencyAmount]
+
+
+class RecentSurveyEvent(SurveyEventRead):
+    survey_id: int
+    survey_title: str
+    platform_name: str

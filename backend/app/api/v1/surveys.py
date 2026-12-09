@@ -9,6 +9,7 @@ from app.models import SurveyStatus
 from app.repositories.survey_repository import SurveyFilters
 from app.schemas.common import ErrorDetail, Page
 from app.schemas.survey import (
+    RecentSurveyEvent,
     SortOrder,
     StatusChange,
     SurveyCreate,
@@ -61,6 +62,13 @@ def list_surveys(
 @router.get("/summary", response_model=SurveySummary)
 def survey_summary(service: Service) -> SurveySummary:
     return service.summary()
+
+
+@router.get("/events/recent", response_model=list[RecentSurveyEvent])
+def recent_events(
+    service: Service, limit: Annotated[int, Query(ge=1, le=200)] = 50
+) -> list[RecentSurveyEvent]:
+    return service.recent_events(limit)
 
 
 @router.post("", response_model=SurveyRead, status_code=status.HTTP_201_CREATED, responses=ERRORS)

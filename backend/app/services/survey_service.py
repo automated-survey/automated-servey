@@ -4,15 +4,17 @@ import logging
 import math
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import Survey, SurveyEvent, SurveyStatus, can_transition
+from app.models import NotificationKind, Platform, Survey, SurveyEvent, SurveyStatus, can_transition
 from app.models.survey import ALLOWED_TRANSITIONS
 from app.repositories.survey_repository import SurveyFilters, SurveyRepository
 from app.schemas.common import Page
 from app.schemas.survey import (
     CurrencyAmount,
+    RecentSurveyEvent,
     SortOrder,
     StatusChange,
     SurveyCreate,
@@ -23,6 +25,7 @@ from app.schemas.survey import (
     SurveyUpdate,
 )
 from app.services.errors import ConflictError, InvalidInputError, NotFoundError
+from app.services.notification_service import add_notification
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +60,7 @@ _READ_ATTRS = (
     "estimated_reward",
     "reward_currency",
     "estimated_duration_minutes",
+    "time_spent_minutes",
     "survey_url",
     "status",
     "discovered_at",
@@ -100,6 +104,29 @@ class SurveyService:
         if survey is None:
             raise NotFoundError("Survey not found")
         return [SurveyEventRead.model_validate(e) for e in survey.events]
+
+    def recent_events(self, limit: int) -> list[RecentSurveyEvent]:
+        stmt = (
+            select(SurveyEvent, Survey.title, Platform.name)
+            .join(Survey, Survey.id == SurveyEvent.survey_id)
+            .join(Platform, Platform.id == Survey.platform_id)
+            .order_by(SurveyEvent.created_at.desc(), SurveyEvent.id.desc())
+            .limit(limit)
+        )
+        return [
+            RecentSurveyEvent(
+                id=e.id,
+                survey_id=e.survey_id,
+                survey_title=title,
+                platform_name=pname,
+                from_status=SurveyStatus(e.from_status) if e.from_status else None,
+                to_status=SurveyStatus(e.to_status),
+                note=e.note,
+                actor=e.actor,
+                created_at=e.created_at,
+            )
+            for e, title, pname in self.db.execute(stmt)
+        ]
 
     def summary(self) -> SurveySummary:
         counts = self.repo.count_by_status()
@@ -196,9 +223,37 @@ class SurveyService:
                 actor="user",
             )
         )
+        self._notify_status(survey, change.status)
         self._commit()
         self.db.refresh(survey)
         return to_read(survey)
+
+    def _notify_status(self, survey: Survey, status: SurveyStatus) -> None:
+        link = f"/surveys/{survey.id}"
+        if status is SurveyStatus.AWAITING_USER_REVIEW:
+            add_notification(
+                self.db,
+                NotificationKind.APPROVAL_REQUIRED,
+                f"Review needed: {survey.title}",
+                "Check your answers, then submit the survey yourself.",
+                link,
+            )
+        elif status is SurveyStatus.COMPLETED:
+            add_notification(
+                self.db,
+                NotificationKind.RECORD_REWARD,
+                f"Record the reward: {survey.title}",
+                "Add the reward as pending until the platform confirms it.",
+                link,
+            )
+        elif status in (SurveyStatus.EXPIRED, SurveyStatus.UNAVAILABLE):
+            add_notification(
+                self.db,
+                NotificationKind.SURVEY_UNAVAILABLE,
+                f"Survey {status.value}: {survey.title}",
+                None,
+                link,
+            )
 
     def delete(self, survey_id: int) -> None:
         self.repo.delete(self._get_or_404(survey_id))

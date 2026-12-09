@@ -14,6 +14,7 @@ import { type Survey, type SurveyStatus, api } from "@/lib/api";
 import { MISSING, STATUS_LABELS, formatDate, formatDuration, formatMoney } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 
+import { RewardPanel } from "./reward-panel";
 import { StatusBadge } from "./status-badge";
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
@@ -166,6 +167,7 @@ export function SurveyDetail({ id }: { id: number }) {
                 {formatMoney(s.estimated_reward, s.reward_currency)}
               </Detail>
               <Detail label="Duration">{formatDuration(s.estimated_duration_minutes)}</Detail>
+              <Detail label="Time you spent">{formatDuration(s.time_spent_minutes)}</Detail>
               <Detail label="Expires">{formatDate(s.expires_at, true)}</Detail>
               <Detail label="Discovered">{formatDate(s.discovered_at, true)}</Detail>
               <Detail label="Source">{s.source}</Detail>
@@ -206,6 +208,10 @@ export function SurveyDetail({ id }: { id: number }) {
             <StatusActions survey={s} onChanged={reloadAll} />
           </CardContent>
         </Card>
+
+        <div className="lg:col-span-3">
+          <RewardPanel survey={s} onChanged={reloadAll} />
+        </div>
 
         <Card className="lg:col-span-3">
           <CardHeader>

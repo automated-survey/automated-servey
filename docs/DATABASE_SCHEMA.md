@@ -8,8 +8,12 @@ Managed by Alembic (`backend/migrations`). `alembic check` in CI fails if models
 | `surveys` | 0002 | One row per survey. Unique `(platform_id, external_id)`. Checks: valid status/source, reward ≥ 0, reward needs currency, duration > 0. Indexed on platform, status, discovered_at. `metadata` is JSONB. |
 | `survey_events` | 0002 | Append-only status history: `from_status`, `to_status`, `note`, `actor`, `created_at`. Cascades on survey delete. |
 
-Planned (later phases): user_profiles, profile_facts, earnings, transactions, automation_jobs/runs/logs, notifications, ai_interactions.
-
 | `profile_settings` | 0003 | Single row (id=1): `ai_profile_sharing` (default false), `preferred_language`. |
 | `profile_facts` | 0003 | User-stated facts: category, label, value, `share_with_ai`, `is_sensitive`, `is_active`, source, `last_confirmed_at`. |
 | `ai_interactions` | 0003 | Metadata only: kind, model, input_chars, facts_shared, succeeded, error_type, tokens. |
+| `earnings` | 0004 | One reward per survey (unique `survey_id`, nullable for manual rewards). `status` ∈ pending, confirmed, reversed. Check: `confirmed_at` is set exactly when status is confirmed. Amount ≥ 0. |
+| `transactions` | 0004 | Money moving out of or into a platform balance: `type` ∈ redemption, withdrawal, adjustment (only adjustments may be negative), `status` ∈ pending, completed, failed. |
+| `notifications` | 0004 | In-app notices: kind, title, body, link, `read_at`. |
+| `surveys.time_spent_minutes` | 0004 | Minutes you actually spent (0–1440). Used for earnings per hour. |
+
+Planned (later phases): automation_jobs, automation_runs, automation_logs.

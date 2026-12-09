@@ -2,7 +2,7 @@ import { SampleBadge } from "@/components/sample-badge";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
-import { sampleAutomation, sampleNotifications } from "@/lib/mock/sample-data";
+import { sampleAutomation } from "@/lib/mock/sample-data";
 
 const RESULT_VARIANT: Record<(typeof sampleAutomation)[number]["result"], BadgeVariant> = {
   succeeded: "success",
@@ -33,31 +33,6 @@ export function AutomationActivity() {
               <span className="text-muted-foreground text-xs">
                 {formatDate(a.at, true)} · {a.detail}
               </span>
-            </li>
-          ))}
-        </ul>
-      </CardContent>
-    </Card>
-  );
-}
-
-export function Notifications() {
-  return (
-    <Card>
-      <CardHeader className="flex-row items-start justify-between">
-        <div>
-          <CardTitle className="text-foreground">Notifications</CardTitle>
-          <CardDescription>Things that need your attention.</CardDescription>
-        </div>
-        <SampleBadge />
-      </CardHeader>
-      <CardContent>
-        <ul className="flex flex-col gap-3 text-sm">
-          {sampleNotifications.map((n) => (
-            <li key={n.id} className="flex flex-col gap-0.5">
-              <span className="font-medium">{n.title}</span>
-              <span className="text-muted-foreground">{n.body}</span>
-              <span className="text-muted-foreground text-xs">{formatDate(n.at, true)}</span>
             </li>
           ))}
         </ul>

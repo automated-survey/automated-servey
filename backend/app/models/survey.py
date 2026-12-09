@@ -59,6 +59,9 @@ class Survey(TimestampMixin, Base):
             "estimated_duration_minutes IS NULL OR estimated_duration_minutes > 0",
             name="duration_positive",
         ),
+        CheckConstraint(
+            "time_spent_minutes IS NULL OR time_spent_minutes >= 0", name="time_spent_non_negative"
+        ),
         # External IDs are unique within a platform when present (NULLs are distinct).
         Index("uq_surveys_platform_external_id", "platform_id", "external_id", unique=True),
         Index("ix_surveys_status", "status"),
@@ -75,6 +78,8 @@ class Survey(TimestampMixin, Base):
     estimated_reward: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     reward_currency: Mapped[str | None] = mapped_column(String(16))
     estimated_duration_minutes: Mapped[int | None] = mapped_column(Integer)
+    # Actual minutes the user spent, entered by the user. Used for earnings per hour.
+    time_spent_minutes: Mapped[int | None] = mapped_column(Integer)
     survey_url: Mapped[str | None] = mapped_column(String(2048))
     status: Mapped[str] = mapped_column(
         String(32), nullable=False, default=SurveyStatus.DISCOVERED.value
