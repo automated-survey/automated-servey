@@ -34,6 +34,39 @@ export interface Platform {
   integration_mode: IntegrationMode;
   is_enabled: boolean;
   notes: string | null;
+  connection_state: ConnectionState | null;
+  connection_detail: string | null;
+  connection_checked_at: string | null;
+}
+
+export type ConnectionState = "manual" | "connected" | "not_connected" | "error";
+export type Capability =
+  "manual_entry" | "browser_assist" | "validate_connection" | "discover_surveys" | "survey_details";
+
+export interface PlatformIntegration {
+  platform_id: number;
+  adapter: string;
+  mode: IntegrationMode;
+  configured_mode: IntegrationMode;
+  verified_integration: boolean;
+  capabilities: Capability[];
+  connection_state: ConnectionState | null;
+  connection_detail: string | null;
+  connection_checked_at: string | null;
+  report: {
+    summary: string;
+    official_api: string;
+    automation_terms: string;
+    checked_on: string;
+    sources: string[];
+  };
+}
+
+export interface DiscoverResult {
+  found: number;
+  created: number[];
+  duplicates: number;
+  unavailable: number;
 }
 
 export interface Survey {
@@ -544,5 +577,24 @@ export const api = {
   decideApproval: (id: number, approve: boolean) =>
     request<BrowserApproval>(`/api/v1/browser/approvals/${id}/${approve ? "approve" : "reject"}`, {
       method: "POST",
+    }),
+  integration: (platformId: number, signal?: AbortSignal) =>
+    request<PlatformIntegration>(`/api/v1/platforms/${platformId}/integration`, { signal }),
+  validatePlatform: (platformId: number) =>
+    request<PlatformIntegration>(`/api/v1/platforms/${platformId}/validate`, { method: "POST" }),
+  discoverSurveys: (platformId: number) =>
+    request<DiscoverResult>(`/api/v1/platforms/${platformId}/discover`, { method: "POST" }),
+  updatePlatform: (
+    platformId: number,
+    input: { integration_mode?: IntegrationMode; is_enabled?: boolean },
+  ) =>
+    request<Platform>(`/api/v1/platforms/${platformId}`, {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }),
+  importBrowserRun: (runId: number, platformId: number) =>
+    request<{ survey_id: number }>(`/api/v1/browser/runs/${runId}/import`, {
+      method: "POST",
+      body: JSON.stringify({ platform_id: platformId }),
     }),
 };

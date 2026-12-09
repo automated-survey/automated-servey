@@ -20,4 +20,6 @@ Managed by Alembic (`backend/migrations`). `alembic check` in CI fails if models
 | `browser_run_logs` | 0005 | Activity log per run (info/warning/error). Cascades with the run. |
 | `browser_approvals` | 0005 | Human approval requests: kind (`autofill`, `user_action`), summary, payload (the exact field → value list), status, `expires_at`. |
 
+| `platforms.connection_*` | 0006 | `connection_state`, `connection_detail`, `connection_checked_at`: the adapter's last connection check. |
+
 Planned (later phases): automation_jobs, automation_runs, automation_logs.

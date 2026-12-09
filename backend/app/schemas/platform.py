@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict
 
 
@@ -11,3 +13,6 @@ class PlatformRead(BaseModel):
     integration_mode: str
     is_enabled: bool
     notes: str | None
+    connection_state: str | None
+    connection_detail: str | None
+    connection_checked_at: datetime | None

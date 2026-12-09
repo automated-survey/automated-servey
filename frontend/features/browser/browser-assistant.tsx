@@ -1,6 +1,7 @@
 "use client";
 
-import { Play, ShieldCheck, Square, Trash2 } from "lucide-react";
+import { Play, Save, ShieldCheck, Square, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 
@@ -8,7 +9,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, Input } from "@/components/ui/form";
+import { Field, Input, Select } from "@/components/ui/form";
 import {
   type BrowserApproval,
   type BrowserRun,
@@ -170,6 +171,82 @@ export function ApprovalCard({
   );
 }
 
+function SaveAsSurvey({ run, onSaved }: { run: BrowserRunDetail; onSaved: () => void }) {
+  const platforms = useApi((s) => api.platforms(s), []);
+  const [platformId, setPlatformId] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  if (run.survey_id) {
+    return (
+      <p className="text-sm">
+        Saved as{" "}
+        <Link href={`/surveys/${run.survey_id}`} className="text-primary hover:underline">
+          survey #{run.survey_id}
+        </Link>
+        .
+      </p>
+    );
+  }
+  if (platforms.state.kind !== "ready") return null;
+  const assisted = platforms.state.data.filter((p) => p.integration_mode === "user_assisted");
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.importBrowserRun(run.id, Number(platformId));
+      onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (assisted.length === 0) {
+    return (
+      <p className="text-muted-foreground text-sm">
+        To save this as a survey, set its platform to User-assisted on{" "}
+        <Link href="/platforms" className="text-primary hover:underline">
+          Platforms
+        </Link>
+        .
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Select
+        aria-label="Platform for this survey"
+        className="w-auto"
+        value={platformId}
+        onChange={(e) => setPlatformId(e.target.value)}
+      >
+        <option value="">Platform…</option>
+        {assisted.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name}
+          </option>
+        ))}
+      </Select>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={!platformId || busy}
+        onClick={() => void save()}
+      >
+        <Save className="size-4" aria-hidden /> Save as survey
+      </Button>
+      {error && (
+        <span role="alert" className="text-sm text-red-400">
+          {error}
+        </span>
+      )}
+    </div>
+  );
+}
+
 function RunDetail({ id, onChanged }: { id: number; onChanged: () => void }) {
   const { state, reload } = useApi((s) => api.browserRun(id, s), [id]);
   const running = state.kind === "ready" && !isFinished(state.data.status);
@@ -233,6 +310,11 @@ function RunDetail({ id, onChanged }: { id: number; onChanged: () => void }) {
               </div>
             ))}
           </dl>
+          {r.captured.title && (
+            <div className="mt-3">
+              <SaveAsSurvey run={r} onSaved={refresh} />
+            </div>
+          )}
         </div>
       )}
 

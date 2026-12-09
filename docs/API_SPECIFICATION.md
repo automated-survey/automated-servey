@@ -92,3 +92,14 @@ See [BROWSER_ASSISTANT.md](BROWSER_ASSISTANT.md) for the safeguards.
 | DELETE | `/browser/runs/{id}` | Only finished runs (409 otherwise). |
 | GET | `/browser/approvals` | Pending approval requests. |
 | POST | `/browser/approvals/{id}/approve` · `/reject` | 409 if already decided or expired. |
+
+## Platform integrations
+See [PLATFORM_INTEGRATIONS.md](PLATFORM_INTEGRATIONS.md).
+
+| Method | Path | Notes |
+|---|---|---|
+| PATCH | `/platforms/{id}` | `{integration_mode?, is_enabled?, notes?}`. `official_api`/`authorized_web` only with verified adapter code (422). |
+| GET | `/platforms/{id}/integration` | Adapter, mode, capabilities, last connection check, documented research. |
+| POST | `/platforms/{id}/validate` | Runs the adapter's connection check and stores the result. |
+| POST | `/platforms/{id}/discover` | `{found, created, duplicates, unavailable}`. 422 when the adapter cannot discover, 409 if the platform is disabled. |
+| POST | `/browser/runs/{id}/import` | `{platform_id}`. Saves the run's captured page metadata as a survey. The platform must be user-assisted (422); duplicates give 409. |

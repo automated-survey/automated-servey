@@ -5,6 +5,7 @@ from app.api.v1 import (
     browser,
     earnings,
     health,
+    integrations,
     notifications,
     platforms,
     profile,
@@ -20,3 +21,4 @@ api_router.include_router(assistant.router)
 api_router.include_router(earnings.router)
 api_router.include_router(notifications.router)
 api_router.include_router(browser.router)
+api_router.include_router(integrations.router)
