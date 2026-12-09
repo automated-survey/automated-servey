@@ -1,8 +1,10 @@
 from fastapi import APIRouter
 
-from app.api.v1 import health, platforms, surveys
+from app.api.v1 import assistant, health, platforms, profile, surveys
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(health.router)
 api_router.include_router(platforms.router)
 api_router.include_router(surveys.router)
+api_router.include_router(profile.router)
+api_router.include_router(assistant.router)

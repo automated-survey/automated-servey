@@ -1,5 +1,5 @@
 import type { BadgeVariant } from "@/components/ui/badge";
-import type { CurrencyAmount, IntegrationMode, SurveyStatus } from "@/lib/api";
+import type { CurrencyAmount, IntegrationMode, QuestionCategory, SurveyStatus } from "@/lib/api";
 
 export const STATUS_LABELS: Record<SurveyStatus, string> = {
   discovered: "Discovered",
@@ -69,3 +69,16 @@ export function formatDate(iso: string | null, withTime = false): string {
     ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
   });
 }
+
+export const CATEGORY_LABELS: Record<QuestionCategory, string> = {
+  demographics: "Demographics",
+  shopping_behavior: "Shopping behavior",
+  product_preferences: "Product preferences",
+  brand_awareness: "Brand awareness",
+  lifestyle: "Lifestyle",
+  personal_opinions: "Personal opinions",
+  employment: "Employment",
+  household: "Household",
+  sensitive: "Sensitive",
+  eligibility: "Eligibility",
+};
