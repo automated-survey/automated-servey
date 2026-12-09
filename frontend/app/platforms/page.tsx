@@ -8,7 +8,7 @@ export default function PlatformsPage() {
     <>
       <PageHeader
         title="Platforms"
-        description="Survey platforms you use. Every platform is in manual mode until an integration is verified against the provider's terms."
+        description="Survey platforms you use and what is actually known about integrating with each. Automatic modes appear only for integrations with verified code."
       />
       <PlatformList />
     </>

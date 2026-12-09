@@ -8,8 +8,9 @@ Full product spec: [`docs/SURVEY_HUB_MASTER_SPEC.md`](docs/SURVEY_HUB_MASTER_SPE
 **Status:** see the roadmap in the spec. Done so far: foundation, dashboard, survey management,
 AI assistant (translate, explain, classify, grounded drafting), My Profile, earnings tracker,
 notifications, history, and a browser assistant with approval checkpoints
-([`docs/BROWSER_ASSISTANT.md`](docs/BROWSER_ASSISTANT.md)). Not yet: scheduler, platform
-integrations. See [`docs/API_SPECIFICATION.md`](docs/API_SPECIFICATION.md).
+([`docs/BROWSER_ASSISTANT.md`](docs/BROWSER_ASSISTANT.md)), and a platform adapter framework
+([`docs/PLATFORM_INTEGRATIONS.md`](docs/PLATFORM_INTEGRATIONS.md)). No platform has an automatic
+integration: none publishes an API or permission for members' tools. Not yet: scheduler. See [`docs/API_SPECIFICATION.md`](docs/API_SPECIFICATION.md).
 
 ## Stack
 

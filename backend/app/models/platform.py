@@ -1,6 +1,8 @@
 """Survey platform registry (Phase 1 seed table)."""
 
-from sqlalchemy import Boolean, CheckConstraint, String, Text, true
+from datetime import datetime
+
+from sqlalchemy import Boolean, CheckConstraint, DateTime, String, Text, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin
@@ -27,3 +29,7 @@ class Platform(TimestampMixin, Base):
         Boolean, nullable=False, default=True, server_default=true()
     )
     notes: Mapped[str | None] = mapped_column(Text)
+    # Last result of the adapter's validate_connection(): manual | connected | not_connected | error
+    connection_state: Mapped[str | None] = mapped_column(String(16))
+    connection_detail: Mapped[str | None] = mapped_column(Text)
+    connection_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
