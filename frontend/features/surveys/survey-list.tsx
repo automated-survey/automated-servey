@@ -19,6 +19,7 @@ import { SurveyTable } from "./survey-table";
 const SORT_OPTIONS = [
   { value: "discovered_at:desc", label: "Newest first" },
   { value: "discovered_at:asc", label: "Oldest first" },
+  { value: "reward_per_minute:desc", label: "Best reward per minute" },
   { value: "estimated_reward:desc", label: "Highest reward" },
   { value: "estimated_duration_minutes:asc", label: "Shortest" },
   { value: "expires_at:asc", label: "Expiring soon" },

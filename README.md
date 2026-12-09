@@ -99,7 +99,7 @@ backend/
     browser/           Playwright engine: policy, detector, inspector, autofill plan, runner
     adapters/          platform adapters and the integration registry
     automation/        workflows, job runner, scheduler
-  migrations/          Alembic 0001-0007
+  migrations/          Alembic 0001-0008
   testsite/            local pages the browser tests run against
   tests/
 frontend/

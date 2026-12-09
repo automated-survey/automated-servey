@@ -27,6 +27,18 @@ Task: explain what the survey question is asking.
 Never suggest which answer to pick."""
 )
 
+TRANSLATE_PAGE = (
+    COMMON
+    + """
+
+Task: the person is looking at a survey page. For every numbered question below, give:
+- question_vi: a faithful Vietnamese translation of the question;
+- options_vi: the answer options translated, same order and same count (empty if none);
+- explanation_vi: one or two short sentences on what the question asks and anything ambiguous.
+Keep brand names and numbers unchanged. Return one item per question, using its number as index.
+Never suggest which answer to pick."""
+)
+
 CLASSIFY = """You classify online survey questions.
 Categories:
 - demographics: age, gender, location, education, ethnicity, language

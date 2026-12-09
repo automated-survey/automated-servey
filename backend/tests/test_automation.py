@@ -125,7 +125,8 @@ def test_discovery_with_verified_adapter(
     run_id = runner.execute(job(db_session, fixture_pid, "survey_discovery").id, "scheduled")
     r = run_of(db_session, run_id)
     assert r.status == "succeeded" and "4 added" in (r.summary or "")
-    assert db_session.scalar(select(Notification).where(Notification.kind == "new_survey"))
+    n = db_session.scalar(select(Notification).where(Notification.kind == "new_survey"))
+    assert n is not None and n.body and n.body.startswith("Best: ") and "per minute" in n.body
     j = db_session.get(AutomationJob, r.job_id)
     assert j is not None and j.last_status == "succeeded" and j.last_run_at is not None
     assert "Finished: succeeded" in logs(db_session, r.id)
@@ -399,3 +400,33 @@ def test_api_controls(api: TestClient, db_session: Session, submitted: list[int]
 
     st = api.get("/api/v1/automation/status").json()
     assert st["enabled"] is False and st["running_runs"] == 1
+
+
+def test_availability_alerts_once_for_surveys_closing_soon(
+    db_session: Session, make: sessionmaker[Session], reg: AdapterRegistry
+) -> None:
+    yg = pid_of(db_session, "yougov")
+    soon = Survey(
+        platform_id=yg,
+        title="Closing soon",
+        status="available",
+        expires_at=datetime.now(UTC) + timedelta(hours=5),
+    )
+    later = Survey(
+        platform_id=yg,
+        title="Next week",
+        status="available",
+        expires_at=datetime.now(UTC) + timedelta(days=7),
+    )
+    db_session.add_all([soon, later])
+    db_session.commit()
+    runner = JobRunner(make, reg)
+    j = job(db_session, yg, "survey_availability_check")
+    r = run_of(db_session, runner.execute(j.id, "manual"))
+    assert "1 closing within a day" in (r.summary or "")
+    runner.execute(j.id, "manual")  # second check: no duplicate alert
+    alerts = db_session.scalars(
+        select(Notification).where(Notification.kind == "survey_expiring")
+    ).all()
+    assert [a.link for a in alerts] == [f"/surveys/{soon.id}"]
+    assert "Closes in about" in alerts[0].title

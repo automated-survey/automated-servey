@@ -9,6 +9,10 @@ from sqlalchemy.orm import Session, selectinload
 from app.models import Platform, Survey, SurveyEvent, SurveyStatus
 from app.schemas.survey import SortOrder, SurveySort
 
+# Reward per estimated minute. NULL when either side is unknown, so it sorts last.
+RATE = Survey.estimated_reward / func.nullif(Survey.estimated_duration_minutes, 0)
+OPEN_STATUSES = (SurveyStatus.DISCOVERED, SurveyStatus.AVAILABLE)
+
 
 class SurveyFilters:
     def __init__(
@@ -69,10 +73,25 @@ class SurveyRepository:
     ) -> tuple[list[Survey], int]:
         base = _apply_filters(select(Survey), filters)
         total = self.db.scalar(select(func.count()).select_from(base.subquery())) or 0
-        col = getattr(Survey, sort.value)
+        col = RATE if sort is SurveySort.REWARD_PER_MINUTE else getattr(Survey, sort.value)
         ordered = col.asc() if order is SortOrder.ASC else col.desc()
         stmt = base.order_by(ordered.nulls_last(), Survey.id.desc()).offset(offset).limit(limit)
         return list(self.db.scalars(stmt).unique()), total
+
+    def best_open(self, limit: int) -> list[Survey]:
+        now = func.now()
+        stmt = (
+            select(Survey)
+            .where(
+                Survey.status.in_([s.value for s in OPEN_STATUSES]),
+                Survey.estimated_reward.is_not(None),
+                Survey.estimated_duration_minutes.is_not(None),
+                or_(Survey.expires_at.is_(None), Survey.expires_at > now),
+            )
+            .order_by(RATE.desc(), Survey.estimated_duration_minutes.asc(), Survey.id.desc())
+            .limit(limit)
+        )
+        return list(self.db.scalars(stmt).unique())
 
     def find_by_external_id(self, platform_id: int, external_id: str) -> Survey | None:
         stmt = select(Survey).where(

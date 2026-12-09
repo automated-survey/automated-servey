@@ -16,7 +16,8 @@ Errors are `{"detail": "..."}` (or a list of field errors for 422).
 ## Surveys
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/surveys` | List. Query: `q`, `platform_id` (repeatable), `status` (repeatable), `min_reward`, `max_duration`, `sort` (`discovered_at`, `estimated_reward`, `estimated_duration_minutes`, `expires_at`, `title`, `updated_at`), `order` (`asc`/`desc`), `page`, `page_size` (≤100). Missing values sort last. |
+| GET | `/surveys` | List. Query: `q`, `platform_id` (repeatable), `status` (repeatable), `min_reward`, `max_duration`, `sort` (`discovered_at`, `estimated_reward`, `estimated_duration_minutes`, `reward_per_minute`, `expires_at`, `title`, `updated_at`), `order` (`asc`/`desc`), `page`, `page_size` (≤100). Missing values sort last. |
+| GET | `/surveys/best` | Open surveys (discovered or available, not expired) with a reward and a duration, ranked by reward per estimated minute. `limit` ≤ 50, default 5. Rates are in each survey's own currency. |
 | GET | `/surveys/summary` | Counts by status, platform count, estimated reward totals per currency (open and completed). Estimates only. |
 | POST | `/surveys` | Create. 409 on duplicate, 422 on bad input or unknown platform. Records the first history event. |
 | GET | `/surveys/{id}` | One survey, with `allowed_next_statuses`. |
@@ -91,7 +92,8 @@ See [BROWSER_ASSISTANT.md](BROWSER_ASSISTANT.md) for the safeguards.
 | POST | `/browser/runs/{id}/cancel` | Queued runs stop at once; running runs stop at the next check. 409 if finished. |
 | DELETE | `/browser/runs/{id}` | Only finished runs (409 otherwise). |
 | GET | `/browser/approvals` | Pending approval requests. |
-| POST | `/browser/approvals/{id}/approve` · `/reject` | 409 if already decided or expired. |
+| POST | `/browser/approvals/{id}/approve` · `/reject` | 409 if already decided or expired. Approve takes an optional `{selectors: [...]}` for autofill: only those fields are filled (422 for a field that was not proposed or on a non-autofill request). |
+| POST | `/browser/runs/{id}/translate` | Vietnamese translation and short explanation of every question the run captured. One AI call, then kept with the run. 422 without questions, 503 without an API key. |
 
 ## Platform integrations
 See [PLATFORM_INTEGRATIONS.md](PLATFORM_INTEGRATIONS.md).

@@ -254,3 +254,36 @@ def test_crash_is_detected() -> None:
     assert not s.alive
     s.close()
     assert mgr.open_sessions == 0
+
+
+def test_saved_question_wording_and_partial_approval(site: tuple[str, SiteState]) -> None:
+    """A fact saved for an earlier wording of the cups question is proposed for this page,
+    marked as a similar match. The user ticks only that field, so only it is filled."""
+    base, state = site
+    before = len(state.submissions)
+    facts = [
+        *FACTS,
+        FactRef(5, "Coffee per day", "2", ("How many cups of coffee do you usually drink a day?",)),
+    ]
+    store = MemoryRunStore(f"{base}/survey", facts)
+    runner = make_runner(store)
+    t = threading.Thread(target=runner.run, args=(1,))
+    t.start()
+    end = time.monotonic() + 15
+    while store.pending() is None and time.monotonic() < end:
+        time.sleep(0.02)
+    pending = store.pending()
+    assert pending is not None
+    items = {i["field_label"]: i for i in pending["payload"]["items"]}
+    cups = items["Question 4: How many cups of coffee do you drink per day?"]
+    assert cups["match"] == "similar" and cups["value"] == "2"
+    assert items["City"]["match"] == "exact"
+    store.decide("approved", selectors=[cups["selector"]])
+    t.join(30)
+    assert not t.is_alive()
+
+    assert "Filled 1 of 1 field(s)" in messages(store)
+    questions = store.run["captured"]["questions"]
+    labels = [q["label"] for q in questions]
+    assert "City" in labels and "I confirm my answers are honest" not in labels  # checkbox
+    assert len(state.submissions) == before

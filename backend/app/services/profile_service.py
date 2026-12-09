@@ -45,6 +45,7 @@ class ProfileService:
             value=data.value,
             share_with_ai=data.share_with_ai,
             is_sensitive=data.is_sensitive,
+            question_aliases=data.question_aliases,
             source="user",
         )
         self.db.add(fact)

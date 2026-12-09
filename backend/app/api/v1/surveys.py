@@ -59,6 +59,14 @@ def list_surveys(
     return service.search(filters, sort, order, page, page_size)
 
 
+@router.get("/best", response_model=list[SurveyRead])
+def best_surveys(
+    service: Service, limit: Annotated[int, Query(ge=1, le=50)] = 5
+) -> list[SurveyRead]:
+    """Open surveys ranked by reward per estimated minute (each in its own currency)."""
+    return service.best(limit)
+
+
 @router.get("/summary", response_model=SurveySummary)
 def survey_summary(service: Service) -> SurveySummary:
     return service.summary()

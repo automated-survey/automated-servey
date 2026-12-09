@@ -15,6 +15,7 @@ class NotificationKind(StrEnum):
     SURVEY_UNAVAILABLE = "survey_unavailable"
     REWARD_UPDATED = "reward_updated"
     RECORD_REWARD = "record_reward"
+    SURVEY_EXPIRING = "survey_expiring"
 
 
 class Notification(Base):

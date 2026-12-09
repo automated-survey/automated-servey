@@ -18,6 +18,7 @@ With no key, `/api/v1/assistant/*` returns 503 and the UI shows a setup banner. 
 | `POST /assistant/explain` | Translation, what is being asked, ambiguities, vocabulary, whether it needs personal experience | low |
 | `POST /assistant/classify` | Categories (demographics … eligibility), sensitive/eligibility flags | low |
 | `POST /assistant/draft` | Suggests wording **only** from verified profile facts and the user's own notes | medium |
+| `POST /browser/runs/{id}/translate` | Every question on a captured survey page: EN→VI translation, translated options, a one-line explanation. One call per page, result kept with the run | low |
 | `GET /assistant/status` | Whether AI is configured, model, whether profile sharing is on | – |
 
 All calls use structured outputs (`messages.parse` with Pydantic schemas) and server-side refusal

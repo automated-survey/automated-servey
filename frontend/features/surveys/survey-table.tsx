@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import type { Survey } from "@/lib/api";
-import { formatDate, formatDuration, formatMoney } from "@/lib/format";
+import { formatDate, formatDuration, formatMoney, formatRate } from "@/lib/format";
 
 import { StatusBadge } from "./status-badge";
 
@@ -21,6 +21,7 @@ export function SurveyTable({
             <th className="py-2 pr-4 font-medium">Status</th>
             <th className="py-2 pr-4 text-right font-medium">Est. reward</th>
             {!compact && <th className="py-2 pr-4 text-right font-medium">Duration</th>}
+            {!compact && <th className="py-2 pr-4 text-right font-medium">Per minute</th>}
             {!compact && <th className="py-2 font-medium">Discovered</th>}
           </tr>
         </thead>
@@ -42,6 +43,11 @@ export function SurveyTable({
               {!compact && (
                 <td className="py-2.5 pr-4 text-right tabular-nums">
                   {formatDuration(s.estimated_duration_minutes)}
+                </td>
+              )}
+              {!compact && (
+                <td className="py-2.5 pr-4 text-right whitespace-nowrap tabular-nums">
+                  {formatRate(s.reward_per_minute, s.reward_currency)}
                 </td>
               )}
               {!compact && (

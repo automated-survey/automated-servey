@@ -11,7 +11,7 @@ from typing import Any
 from playwright.sync_api import Page
 
 from app.browser.approval import HumanApprovalService, RunCancelledError
-from app.browser.autofill import NEVER_FILL_TYPES, FillItem, plan_autofill
+from app.browser.autofill import NEVER_FILL_TYPES, FillItem, fillable_questions, plan_autofill
 from app.browser.detector import Detection, PageKind, SurveyPageDetector
 from app.browser.inspector import PageInspector, capture_metadata
 from app.browser.logger import AutomationLogger
@@ -229,23 +229,28 @@ class WorkflowRunner:
         self, run_id: int, page: Page, snap: Any, guard: NavGuard, log: AutomationLogger
     ) -> None:
         captured = capture_metadata(snap)
-        self.store.update(run_id, captured=captured, step="Reading the survey page")
         log.info("Captured page metadata", captured)
+        captured["questions"] = fillable_questions(snap)
+        self.store.update(run_id, captured=captured, step="Reading the survey page")
 
         plan = plan_autofill(snap, self.store.autofill_facts())
         if not plan:
             log.info("No fields match your profile facts; nothing to fill")
         else:
             summary = (
-                f"Fill {len(plan)} field(s) with values from My Profile. Nothing is submitted."
+                f"Fill {len(plan)} field(s) with your saved answers. Untick any you want to "
+                "answer differently. Nothing is submitted."
             )
             self.store.update(run_id, status=RunStatus.WAITING_FOR_USER, step=summary)
-            result = self.approvals.ask(
+            result, decided = self.approvals.ask_detail(
                 run_id, ApprovalKind.AUTOFILL, summary, {"items": [i.to_dict() for i in plan]}
             )
             self.store.update(run_id, status=RunStatus.RUNNING)
             if result == ApprovalStatus.APPROVED:
-                filled = self._fill(page, plan, guard, log)
+                chosen = decided.get("approved_selectors")
+                if isinstance(chosen, list):  # the user approved some fields only
+                    plan = [i for i in plan if i.selector in set(chosen)]
+                filled = self._fill(page, plan, guard, log) if plan else 0
                 log.info(f"Filled {filled} of {len(plan)} field(s)")
             else:
                 log.info(f"Autofill {result}; nothing was filled")

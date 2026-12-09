@@ -29,6 +29,12 @@ class HumanApprovalService:
 
     def ask(self, run_id: int, kind: str, summary: str, payload: dict[str, Any]) -> str:
         """Blocks. Returns approved, rejected or expired. Raises RunCancelledError on cancel."""
+        return self.ask_detail(run_id, kind, summary, payload)[0]
+
+    def ask_detail(
+        self, run_id: int, kind: str, summary: str, payload: dict[str, Any]
+    ) -> tuple[str, dict[str, Any]]:
+        """Like `ask`, also returning the stored payload, which holds the user's choices."""
         approval_id = self.store.request_approval(
             run_id, kind, summary, payload, self.timeout_seconds
         )
@@ -36,11 +42,11 @@ class HumanApprovalService:
         while True:
             status = self.store.approval_status(approval_id)
             if status != ApprovalStatus.PENDING:
-                return status
+                return status, self.store.approval_payload(approval_id)
             if self.store.run_info(run_id).cancel_requested:
                 self.store.expire_approval(approval_id)
                 raise RunCancelledError()
             if self._clock() >= deadline:
                 self.store.expire_approval(approval_id)
-                return ApprovalStatus.EXPIRED
+                return ApprovalStatus.EXPIRED, {}
             self._sleep(self.poll_seconds)

@@ -28,6 +28,7 @@ const fill: BrowserApproval = {
         fact_id: 2,
         fact_label: "Country",
         value: "Vietnam",
+        match: "similar",
       },
     ],
   },
@@ -49,10 +50,20 @@ describe("ApprovalCard", () => {
     render(<ApprovalCard approval={fill} onDecided={onDecided} />);
     expect(screen.getByText("Hanoi")).toBeInTheDocument();
     expect(screen.getByText("Vietnam")).toBeInTheDocument();
-    expect(screen.getByText(/Only these fields are filled/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Fill these fields" }));
+    expect(screen.getByText(/Only the ticked fields are filled/)).toBeInTheDocument();
+    expect(screen.getByText("similar wording, check it")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Fill Country"));
+    fireEvent.click(screen.getByRole("button", { name: "Fill 1 field" }));
     await waitFor(() => expect(onDecided).toHaveBeenCalled());
     expect(String(fetchMock.mock.calls[0][0])).toContain("/api/v1/browser/approvals/7/approve");
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body))).toEqual({ selectors: ["#city"] });
+  });
+
+  it("cannot approve with nothing ticked", () => {
+    render(<ApprovalCard approval={fill} onDecided={() => {}} />);
+    fireEvent.click(screen.getByLabelText("Fill City"));
+    fireEvent.click(screen.getByLabelText("Fill Country"));
+    expect(screen.getByRole("button", { name: "Fill 0 fields" })).toBeDisabled();
   });
 
   it("labels user steps as Continue / Stop", () => {

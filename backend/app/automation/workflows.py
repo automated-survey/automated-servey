@@ -3,7 +3,7 @@ answer anything, and they call a platform only through its adapter."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from sqlalchemy import select
@@ -16,11 +16,18 @@ from app.adapters.base import (
     PlatformAdapter,
 )
 from app.adapters.registry import AdapterRegistry
-from app.models import NotificationKind, Platform, Survey, SurveyStatus, WorkflowType
+from app.models import (
+    Notification,
+    NotificationKind,
+    Platform,
+    Survey,
+    SurveyStatus,
+    WorkflowType,
+)
 from app.schemas.survey import StatusChange
 from app.services.adapter_service import AdapterService
 from app.services.notification_service import add_notification
-from app.services.survey_service import SurveyService
+from app.services.survey_service import SurveyService, reward_per_minute
 
 OPEN_STATUSES = (SurveyStatus.DISCOVERED.value, SurveyStatus.AVAILABLE.value)
 
@@ -49,6 +56,19 @@ def _skip(ctx: WorkflowContext, what: str) -> WorkflowResult:
     return WorkflowResult("skipped", msg)
 
 
+def _best_of(ctx: WorkflowContext, ids: list[int]) -> str | None:
+    """Names the new survey with the most reward per minute, if any can be ranked."""
+    ranked = [
+        (rate, s)
+        for s in ctx.db.scalars(select(Survey).where(Survey.id.in_(ids)))
+        if (rate := reward_per_minute(s)) is not None
+    ]
+    if not ranked:
+        return None
+    rate, best = max(ranked, key=lambda t: t[0])
+    return f"Best: {best.title} ({rate.normalize():f} {best.reward_currency} per minute)"
+
+
 def survey_discovery(ctx: WorkflowContext) -> WorkflowResult:
     if not ctx.adapter.supports(Capability.DISCOVER_SURVEYS):
         return _skip(ctx, "survey discovery")
@@ -59,7 +79,7 @@ def survey_discovery(ctx: WorkflowContext) -> WorkflowResult:
             ctx.db,
             NotificationKind.NEW_SURVEY,
             f"{len(r.created)} new survey(s) on {ctx.platform.name}",
-            None,
+            _best_of(ctx, r.created),
             f"/surveys?platform_id={ctx.platform.id}",
         )
         ctx.db.commit()
@@ -97,13 +117,38 @@ def _open_surveys(ctx: WorkflowContext) -> list[Survey]:
     return list(ctx.db.scalars(q.order_by(Survey.id)))
 
 
+EXPIRING_WINDOW = timedelta(hours=24)
+
+
+def _alert_expiring(ctx: WorkflowContext, s: Survey, now: datetime) -> int:
+    """One alert per survey, the first time it is seen closing within a day."""
+    link = f"/surveys/{s.id}"
+    already = ctx.db.scalar(
+        select(Notification.id).where(
+            Notification.kind == NotificationKind.SURVEY_EXPIRING.value, Notification.link == link
+        )
+    )
+    if already is not None:
+        return 0
+    hours = max(1, int((s.expires_at - now).total_seconds() // 3600)) if s.expires_at else 0
+    add_notification(
+        ctx.db,
+        NotificationKind.SURVEY_EXPIRING,
+        f"Closes in about {hours} h: {s.title}",
+        f"{ctx.platform.name}. Open it soon if you want to take it.",
+        link,
+    )
+    ctx.db.commit()
+    return 1
+
+
 def survey_availability_check(ctx: WorkflowContext) -> WorkflowResult:
     """Expiry is checked from local data for every platform. Availability is asked from the
     platform only when its adapter supports survey details."""
     surveys = SurveyService(ctx.db)
     can_ask = ctx.adapter.supports(Capability.SURVEY_DETAILS)
     now = datetime.now(UTC)
-    expired = gone = 0
+    expired = gone = soon = 0
     open_surveys = _open_surveys(ctx)
     for s in open_surveys:
         ctx.check()
@@ -115,6 +160,8 @@ def survey_availability_check(ctx: WorkflowContext) -> WorkflowResult:
             )
             expired += 1
             continue
+        if s.expires_at is not None and s.expires_at <= now + EXPIRING_WINDOW:
+            soon += _alert_expiring(ctx, s, now)
         if can_ask and s.external_id:
             try:
                 details = ctx.adapter.get_survey_details(s.external_id)
@@ -128,7 +175,10 @@ def survey_availability_check(ctx: WorkflowContext) -> WorkflowResult:
                 )
                 gone += 1
     how = "expiry and platform status" if can_ask else "expiry only (no verified integration)"
-    msg = f"Checked {len(open_surveys)} open survey(s) by {how}: {expired} expired, {gone} closed."
+    msg = (
+        f"Checked {len(open_surveys)} open survey(s) by {how}: {expired} expired, {gone} closed, "
+        f"{soon} closing within a day."
+    )
     ctx.log("info", msg)
     return WorkflowResult("succeeded", msg)
 

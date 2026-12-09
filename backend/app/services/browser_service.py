@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -10,6 +11,7 @@ from app.browser.policy import PolicyDecision, UrlPolicy
 from app.core.config import Settings
 from app.models import (
     FINISHED_RUN_STATUSES,
+    ApprovalKind,
     ApprovalStatus,
     BrowserApproval,
     BrowserRun,
@@ -17,6 +19,10 @@ from app.models import (
     RunStatus,
     Survey,
 )
+from app.schemas.browser import PageTranslation
+
+if TYPE_CHECKING:
+    from app.services.assistant_service import AssistantService
 from app.services.errors import ConflictError, InvalidInputError, NotFoundError, ServiceError
 
 
@@ -106,7 +112,9 @@ class BrowserService:
         self.db.refresh(run)
         return run
 
-    def decide(self, approval_id: int, approve: bool) -> BrowserApproval:
+    def decide(
+        self, approval_id: int, approve: bool, selectors: list[str] | None = None
+    ) -> BrowserApproval:
         a = self.db.get(BrowserApproval, approval_id)
         if a is None:
             raise NotFoundError("Approval request not found")
@@ -118,11 +126,32 @@ class BrowserService:
             a.decided_at = now
             self.db.commit()
             raise ConflictError("This request has expired.")
+        if approve and selectors is not None:
+            if a.kind != ApprovalKind.AUTOFILL:
+                raise InvalidInputError("Only autofill requests take a field selection.")
+            offered = {i.get("selector") for i in (a.payload or {}).get("items", [])}
+            if not set(selectors) <= offered:
+                raise InvalidInputError("You can only approve fields that were proposed.")
+            # Reassign so the JSONB change is saved.
+            a.payload = {**(a.payload or {}), "approved_selectors": list(dict.fromkeys(selectors))}
         a.status = ApprovalStatus.APPROVED if approve else ApprovalStatus.REJECTED
         a.decided_at = now
         self.db.commit()
         self.db.refresh(a)
         return a
+
+    def translate_page(self, run_id: int, assistant: "AssistantService") -> PageTranslation:
+        run = self.get(run_id)
+        captured = dict(run.captured or {})
+        questions = captured.get("questions") or []
+        if not questions:
+            raise InvalidInputError("This run has no survey questions to translate.")
+        if captured.get("translations"):
+            return PageTranslation.model_validate(captured["translations"])
+        result = assistant.translate_page(questions)
+        run.captured = {**captured, "translations": result.model_dump()}
+        self.db.commit()
+        return result
 
     def delete(self, run_id: int) -> None:
         run = self.get(run_id)

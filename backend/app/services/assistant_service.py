@@ -2,7 +2,7 @@
 
 import json
 import logging
-from typing import TypeVar
+from typing import Any, TypeVar
 
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -20,6 +20,7 @@ from app.schemas.assistant import (
     SharedFact,
     TranslationResult,
 )
+from app.schemas.browser import PageTranslation
 from app.services.errors import ServiceError
 from app.services.profile_service import ProfileService
 
@@ -55,6 +56,25 @@ class AssistantService:
 
     def translate(self, text: str) -> TranslationResult:
         return self._call("translate", prompts.TRANSLATE, text, TranslationResult, "low")
+
+    def translate_page(self, questions: list[dict[str, Any]]) -> PageTranslation:
+        """Translate and explain every question on a survey page in one call."""
+        blocks = []
+        for i, q in enumerate(questions):
+            text = f"[{i}] {q['label']}"
+            if q.get("options"):
+                text += "\n" + "\n".join(f"  - {o}" for o in q["options"])
+            blocks.append(text)
+        out = self._call(
+            "translate_page", prompts.TRANSLATE_PAGE, "\n\n".join(blocks), PageTranslation, "low"
+        )
+        # Keep only items that point at a real question, one per question.
+        seen: dict[int, Any] = {}
+        for item in out.items:
+            if 0 <= item.index < len(questions) and item.index not in seen:
+                seen[item.index] = item
+        out.items = [seen[i] for i in sorted(seen)]
+        return out
 
     def explain(self, req: QuestionRequest) -> ExplanationResult:
         user = _question_block(req.question, req.options)
