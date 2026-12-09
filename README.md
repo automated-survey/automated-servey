@@ -10,7 +10,8 @@ AI assistant (translate, explain, classify, grounded drafting), My Profile, earn
 notifications, history, and a browser assistant with approval checkpoints
 ([`docs/BROWSER_ASSISTANT.md`](docs/BROWSER_ASSISTANT.md)), and a platform adapter framework
 ([`docs/PLATFORM_INTEGRATIONS.md`](docs/PLATFORM_INTEGRATIONS.md)). No platform has an automatic
-integration: none publishes an API or permission for members' tools. Not yet: scheduler. See [`docs/API_SPECIFICATION.md`](docs/API_SPECIFICATION.md).
+integration: none publishes an API or permission for members' tools. Workflow scheduler and
+Automation Center: [`docs/AUTOMATION.md`](docs/AUTOMATION.md). See [`docs/API_SPECIFICATION.md`](docs/API_SPECIFICATION.md).
 
 ## Stack
 
@@ -119,8 +120,6 @@ These come from the spec and apply to every phase:
 ## Known limitations
 
 - No authentication yet. Run it on your own machine only (ports are bound to localhost).
-- Automation activity on the dashboard uses sample data (marked "Sample data") until the
-  scheduler exists.
 - Sorting by reward compares raw numbers across currencies and points.
 - shadcn/ui primitives were written by hand to match the shadcn conventions in `components.json`;
   more can be added later with `npx shadcn@latest add <component>`.

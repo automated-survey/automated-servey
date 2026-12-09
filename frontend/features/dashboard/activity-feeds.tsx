@@ -1,41 +1,54 @@
-import { SampleBadge } from "@/components/sample-badge";
-import { Badge, type BadgeVariant } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatDate } from "@/lib/format";
-import { sampleAutomation } from "@/lib/mock/sample-data";
+"use client";
 
-const RESULT_VARIANT: Record<(typeof sampleAutomation)[number]["result"], BadgeVariant> = {
-  succeeded: "success",
-  skipped: "outline",
-  failed: "danger",
-};
+import Link from "next/link";
+
+import { EmptyState, ErrorState, LoadingState } from "@/components/states";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { RUN_STATUS_LABELS, WORKFLOW_LABELS } from "@/features/automation/labels";
+import { api } from "@/lib/api";
+import { formatDate } from "@/lib/format";
+import { useApi } from "@/lib/use-api";
 
 export function AutomationActivity() {
+  const { state, reload } = useApi((s) => api.automationRuns({ limit: 5 }, s), []);
   return (
     <Card>
-      <CardHeader className="flex-row items-start justify-between">
-        <div>
-          <CardTitle className="text-foreground">Automation activity</CardTitle>
-          <CardDescription>Workflow runs will appear here.</CardDescription>
-        </div>
-        <SampleBadge />
+      <CardHeader>
+        <CardTitle className="text-foreground">Automation activity</CardTitle>
+        <CardDescription>
+          <Link href="/automation" className="hover:underline">
+            Open Automation Center
+          </Link>
+        </CardDescription>
       </CardHeader>
       <CardContent>
-        <ul className="flex flex-col gap-3 text-sm">
-          {sampleAutomation.map((a) => (
-            <li key={a.id} className="flex flex-col gap-0.5">
-              <div className="flex items-center justify-between gap-2">
-                <span>
-                  {a.workflow} · <span className="text-muted-foreground">{a.platform}</span>
+        {state.kind === "loading" && <LoadingState />}
+        {state.kind === "error" && <ErrorState message={state.message} onRetry={reload} />}
+        {state.kind === "ready" && state.data.length === 0 && (
+          <EmptyState title="No workflow runs yet" />
+        )}
+        {state.kind === "ready" && state.data.length > 0 && (
+          <ul className="flex flex-col gap-3 text-sm">
+            {state.data.map((r) => (
+              <li key={r.id} className="flex flex-col gap-0.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Link href={`/automation?run=${r.id}`} className="hover:underline">
+                    {WORKFLOW_LABELS[r.workflow_type]} ·{" "}
+                    <span className="text-muted-foreground">{r.platform_name}</span>
+                  </Link>
+                  <Badge variant={RUN_STATUS_LABELS[r.status].variant}>
+                    {RUN_STATUS_LABELS[r.status].label}
+                  </Badge>
+                </div>
+                <span className="text-muted-foreground text-xs">
+                  {formatDate(r.started_at, true)}
+                  {r.summary ? ` · ${r.summary}` : ""}
                 </span>
-                <Badge variant={RESULT_VARIANT[a.result]}>{a.result}</Badge>
-              </div>
-              <span className="text-muted-foreground text-xs">
-                {formatDate(a.at, true)} · {a.detail}
-              </span>
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
+        )}
       </CardContent>
     </Card>
   );

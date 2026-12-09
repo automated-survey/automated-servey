@@ -28,6 +28,33 @@ def _recover_browser_runs(logger: logging.Logger) -> None:
         logger.warning("could not check for interrupted browser runs: %s", exc)
 
 
+def _start_automation(logger: logging.Logger, enabled: bool) -> None:
+    """Recover interrupted runs, make sure every platform has its jobs, then start ticking."""
+    from app.automation.runner import recover_interrupted
+    from app.core.database import get_sessionmaker
+    from app.services.automation_service import ensure_jobs
+
+    try:
+        with get_sessionmaker()() as db:
+            if n := recover_interrupted(db):
+                logger.warning("marked %d interrupted automation run(s) as failed", n)
+            ensure_jobs(db)
+    except Exception as exc:  # noqa: BLE001 - the API must start even if the DB is down
+        logger.warning("automation startup checks skipped: %s", exc)
+        return
+    if enabled:
+        from app.automation.engine import get_scheduler
+
+        get_scheduler().start()
+
+
+def _stop_automation() -> None:
+    from app.automation.engine import get_scheduler
+
+    if get_scheduler.cache_info().currsize:
+        get_scheduler().shutdown()
+
+
 def _stop_browser_executor() -> None:
     from app.browser.executor import get_executor
 
@@ -43,10 +70,13 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         logger.info("starting %s (%s)", settings.app_name, settings.app_env)
-        _recover_browser_runs(logger)
+        if settings.app_env != "test":  # tests manage their own database state
+            _recover_browser_runs(logger)
+            _start_automation(logger, settings.scheduler_enabled)
         yield
         logger.info("shutting down")
         _stop_browser_executor()
+        _stop_automation()
 
     app = FastAPI(
         title=f"{settings.app_name} API",
