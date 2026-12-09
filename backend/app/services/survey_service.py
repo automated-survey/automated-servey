@@ -173,7 +173,7 @@ class SurveyService:
                 from_status=None,
                 to_status=survey.status,
                 note=f"Created ({data.source.value})",
-                actor="user",
+                actor="system" if data.source.value == "adapter" else "user",
             )
         )
         self._commit()
@@ -204,7 +204,9 @@ class SurveyService:
         self.db.refresh(survey)
         return to_read(survey)
 
-    def change_status(self, survey_id: int, change: StatusChange) -> SurveyRead:
+    def change_status(
+        self, survey_id: int, change: StatusChange, actor: str = "user"
+    ) -> SurveyRead:
         survey = self._get_or_404(survey_id)
         current = SurveyStatus(survey.status)
         if change.status == current:
@@ -220,7 +222,7 @@ class SurveyService:
                 from_status=current.value,
                 to_status=change.status.value,
                 note=change.note or None,
-                actor="user",
+                actor=actor,
             )
         )
         self._notify_status(survey, change.status)

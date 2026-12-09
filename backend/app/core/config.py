@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     browser_approval_timeout_seconds: float = Field(default=900.0, gt=0)
     browser_run_timeout_seconds: float = Field(default=3600.0, gt=0)
 
+    # Workflow scheduler. Off by default: jobs still run when you press Run now.
+    scheduler_enabled: bool = False
+    scheduler_tick_seconds: int = Field(default=30, ge=5, le=3600)
+    scheduler_workers: int = Field(default=2, ge=1, le=8)
+
     @property
     def browser_hosts(self) -> list[str]:
         return [h.strip().lower() for h in self.browser_allowed_hosts.split(",") if h.strip()]

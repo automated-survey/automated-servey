@@ -22,4 +22,6 @@ Managed by Alembic (`backend/migrations`). `alembic check` in CI fails if models
 
 | `platforms.connection_*` | 0006 | `connection_state`, `connection_detail`, `connection_checked_at`: the adapter's last connection check. |
 
-Planned (later phases): automation_jobs, automation_runs, automation_logs.
+| `automation_jobs` | 0007 | One per (workflow_type, platform): state (active/paused), interval, timeout, max_retries, next/last run, last status. |
+| `automation_runs` | 0007 | Each execution: trigger, status, attempts, summary, error, `cancel_requested`. Partial unique index: one `running` row per job. |
+| `automation_logs` | 0007 | Log lines per run. Cascades with the run. |

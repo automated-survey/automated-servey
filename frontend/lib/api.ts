@@ -435,6 +435,55 @@ export interface BrowserStatus {
   active_runs: number;
 }
 
+export type WorkflowType =
+  "survey_discovery" | "connection_health_check" | "survey_availability_check" | "data_sync";
+export type JobRunStatus =
+  "running" | "succeeded" | "skipped" | "failed" | "timed_out" | "cancelled";
+
+export interface AutomationJob {
+  id: number;
+  workflow_type: WorkflowType;
+  platform_id: number;
+  platform_name: string;
+  state: "active" | "paused";
+  interval_minutes: number;
+  timeout_seconds: number;
+  max_retries: number;
+  next_run_at: string | null;
+  last_run_at: string | null;
+  last_status: JobRunStatus | null;
+  running_run_id: number | null;
+  supported: boolean;
+  support_note: string;
+}
+
+export interface AutomationRun {
+  id: number;
+  job_id: number;
+  workflow_type: WorkflowType;
+  platform_name: string;
+  trigger: "scheduled" | "manual";
+  status: JobRunStatus;
+  attempts: number;
+  summary: string | null;
+  error: string | null;
+  cancel_requested: boolean;
+  started_at: string;
+  finished_at: string | null;
+}
+
+export interface AutomationRunDetail extends AutomationRun {
+  logs: { id: number; level: string; message: string; created_at: string }[];
+}
+
+export interface SchedulerStatus {
+  enabled: boolean;
+  running: boolean;
+  tick_seconds: number;
+  active_jobs: number;
+  running_runs: number;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     cache: "no-store",
@@ -597,4 +646,24 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ platform_id: platformId }),
     }),
+  schedulerStatus: (signal?: AbortSignal) =>
+    request<SchedulerStatus>("/api/v1/automation/status", { signal }),
+  automationJobs: (signal?: AbortSignal) =>
+    request<AutomationJob[]>("/api/v1/automation/jobs", { signal }),
+  updateJob: (
+    id: number,
+    input: { interval_minutes?: number; timeout_seconds?: number; max_retries?: number },
+  ) =>
+    request<AutomationJob>(`/api/v1/automation/jobs/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }),
+  jobAction: (id: number, action: "run" | "pause" | "resume") =>
+    request<AutomationJob>(`/api/v1/automation/jobs/${id}/${action}`, { method: "POST" }),
+  automationRuns: (query: { job_id?: number; limit?: number } = {}, signal?: AbortSignal) =>
+    request<AutomationRun[]>(`/api/v1/automation/runs${toQueryString(query)}`, { signal }),
+  automationRun: (id: number, signal?: AbortSignal) =>
+    request<AutomationRunDetail>(`/api/v1/automation/runs/${id}`, { signal }),
+  stopRun: (id: number) =>
+    request<AutomationRun>(`/api/v1/automation/runs/${id}/stop`, { method: "POST" }),
 };

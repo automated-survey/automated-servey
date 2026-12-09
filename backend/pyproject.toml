@@ -13,6 +13,7 @@ dependencies = [
   "psycopg[binary]>=3.2",
   "anthropic>=2.18",
   "playwright>=1.50",
+  "apscheduler>=3.10,<4",
 ]
 
 [project.optional-dependencies]
@@ -45,3 +46,7 @@ exclude = ["migrations/"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 filterwarnings = ["ignore::DeprecationWarning:fastapi.testclient"]
+
+[[tool.mypy.overrides]]
+module = ["apscheduler.*"]
+ignore_missing_imports = true

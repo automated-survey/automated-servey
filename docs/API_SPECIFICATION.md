@@ -103,3 +103,17 @@ See [PLATFORM_INTEGRATIONS.md](PLATFORM_INTEGRATIONS.md).
 | POST | `/platforms/{id}/validate` | Runs the adapter's connection check and stores the result. |
 | POST | `/platforms/{id}/discover` | `{found, created, duplicates, unavailable}`. 422 when the adapter cannot discover, 409 if the platform is disabled. |
 | POST | `/browser/runs/{id}/import` | `{platform_id}`. Saves the run's captured page metadata as a survey. The platform must be user-assisted (422); duplicates give 409. |
+
+## Automation
+See [AUTOMATION.md](AUTOMATION.md).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/automation/status` | Scheduler enabled/running, tick, active jobs, running runs. |
+| GET | `/automation/jobs` | All jobs (created paused per platform and workflow), with last/next run, running run, and whether the adapter supports the workflow. |
+| PATCH | `/automation/jobs/{id}` | `interval_minutes` (5–10080), `timeout_seconds` (5–3600), `max_retries` (0–5). |
+| POST | `/automation/jobs/{id}/resume` · `/pause` | Resume schedules it for the next tick. Pause clears `next_run_at`. |
+| POST | `/automation/jobs/{id}/run` | Run now. 409 if already running. |
+| GET | `/automation/runs` | `job_id?`, `limit` ≤ 200. Newest first. |
+| GET | `/automation/runs/{id}` | Run with its log. |
+| POST | `/automation/runs/{id}/stop` | Asks a running run to stop at its next check. 409 if not running. |

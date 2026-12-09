@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.v1 import (
     assistant,
+    automation,
     browser,
     earnings,
     health,
@@ -22,3 +23,4 @@ api_router.include_router(earnings.router)
 api_router.include_router(notifications.router)
 api_router.include_router(browser.router)
 api_router.include_router(integrations.router)
+api_router.include_router(automation.router)

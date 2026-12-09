@@ -1,3 +1,12 @@
+from app.models.automation import (
+    AutomationJob,
+    AutomationLog,
+    AutomationRun,
+    JobRunStatus,
+    JobState,
+    RunTrigger,
+    WorkflowType,
+)
 from app.models.base import Base
 from app.models.browser import (
     FINISHED_RUN_STATUSES,
@@ -29,6 +38,13 @@ from app.models.survey import (
 )
 
 __all__ = [
+    "AutomationJob",
+    "AutomationLog",
+    "AutomationRun",
+    "JobRunStatus",
+    "JobState",
+    "RunTrigger",
+    "WorkflowType",
     "FINISHED_RUN_STATUSES",
     "ApprovalKind",
     "ApprovalStatus",
