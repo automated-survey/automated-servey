@@ -5,8 +5,9 @@ rewards, translate and explain questions, and keep a human in control of every a
 
 Full product spec: [`docs/SURVEY_HUB_MASTER_SPEC.md`](docs/SURVEY_HUB_MASTER_SPEC.md).
 
-**Status:** Phase 1 (foundation). App shell, API, database, migrations, health checks and tests.
-No platform integrations, AI or browser automation yet.
+**Status:** Phase 2 in progress. Done: foundation, dashboard, survey management (manual entry,
+search, filters, status history). Not yet: earnings tracker, AI assistant, browser assistant,
+platform integrations. See [`docs/API_SPECIFICATION.md`](docs/API_SPECIFICATION.md).
 
 ## Stack
 
@@ -29,8 +30,8 @@ docker compose up -d --build
 - API: http://localhost:8000 · health: http://localhost:8000/api/v1/health
 - API docs: http://localhost:8000/docs
 
-The backend runs `alembic upgrade head` on start, which creates the `platforms` table and seeds
-YouGov, Toluna and ySense in `manual` mode (no integration is verified yet).
+The backend runs `alembic upgrade head` on start. It seeds YouGov, Toluna and ySense in `manual`
+mode (no integration is verified yet).
 
 Ports are bound to `127.0.0.1` only. Postgres is not exposed to the host.
 
@@ -63,8 +64,9 @@ Or run `scripts/setup.sh` (macOS/Linux) / `scripts\setup.bat` (Windows) to insta
 cd backend
 ruff check . && ruff format --check .
 mypy app
-pytest -q                                   # DB test is skipped unless TEST_DATABASE_URL is set
-TEST_DATABASE_URL=$DATABASE_URL pytest -q   # include the Postgres integration test
+pytest -q                                   # DB tests are skipped unless TEST_DATABASE_URL is set
+TEST_DATABASE_URL=postgresql+psycopg://surveyhub:change_me@localhost:5432/surveyhub_test pytest -q
+# ^ use a separate, empty database: tests migrate it and roll back after each test
 alembic check                               # models and migrations in sync
 
 # frontend
@@ -81,17 +83,20 @@ backend/
   app/
     main.py            FastAPI app factory, CORS, router
     core/              settings, structured JSON logging (with secret redaction), DB session
-    api/v1/            routes (GET /api/v1/health)
-    models/            SQLAlchemy models (Platform)
-    schemas/           Pydantic response models
-    services/ repositories/   empty, filled from Phase 2
-  migrations/          Alembic (0001: platforms + seed)
+    api/v1/            routes: health, platforms, surveys
+    models/            SQLAlchemy models (Platform, Survey, SurveyEvent, status transitions)
+    schemas/           Pydantic request/response models
+    services/          use cases (survey create/update/status, duplicate checks, summary)
+    repositories/      queries (filters, sorting, pagination, totals)
+  migrations/          Alembic (0001 platforms + seed, 0002 surveys + survey_events)
   tests/
 frontend/
-  app/                 routes: / plus placeholder pages for every sidebar section
-  components/          app shell, sidebar, page header, ui primitives (card, badge, button)
-  features/dashboard/  stat cards, live system status, roadmap
-  lib/                 api client, nav config, cn()
+  app/                 routes: /, /surveys, /surveys/new, /surveys/[id], /surveys/[id]/edit,
+                       /platforms, plus placeholders for later sections
+  components/          app shell, sidebar, states (loading/empty/error), ui primitives
+  features/            dashboard, surveys, platforms
+  lib/                 api client, formatters, useApi hook, nav config
+  lib/mock/            SAMPLE data for dashboard cards whose feature isn't built yet
   tests/
 docs/                  spec and architecture notes
 ```
@@ -106,9 +111,11 @@ These come from the spec and apply to every phase:
 - Missing data is shown as missing, never as zero. Estimated rewards are never shown as confirmed.
 - Secrets stay in `.env` (git-ignored) and are redacted from logs.
 
-## Known limitations (Phase 1)
+## Known limitations
 
 - No authentication yet. Run it on your own machine only (ports are bound to localhost).
-- Dashboard numbers other than the platform count show "No data yet" until Phase 2.
+- Earnings chart, automation activity and notifications on the dashboard use sample data
+  (marked "Sample data") until those features exist.
+- Sorting by reward compares raw numbers across currencies and points.
 - shadcn/ui primitives were written by hand to match the shadcn conventions in `components.json`;
   more can be added later with `npx shadcn@latest add <component>`.
