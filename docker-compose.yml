@@ -22,6 +22,8 @@ services:
         required: false
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-surveyhub}:${POSTGRES_PASSWORD:-change_me}@db:5432/${POSTGRES_DB:-surveyhub}
+      # No display inside the container.
+      BROWSER_HEADLESS: "true"
     depends_on:
       db:
         condition: service_healthy

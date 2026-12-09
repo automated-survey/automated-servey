@@ -1,4 +1,14 @@
 from app.models.base import Base
+from app.models.browser import (
+    FINISHED_RUN_STATUSES,
+    ApprovalKind,
+    ApprovalStatus,
+    BrowserApproval,
+    BrowserRun,
+    BrowserRunLog,
+    LogLevel,
+    RunStatus,
+)
 from app.models.earnings import (
     Earning,
     EarningStatus,
@@ -19,6 +29,14 @@ from app.models.survey import (
 )
 
 __all__ = [
+    "FINISHED_RUN_STATUSES",
+    "ApprovalKind",
+    "ApprovalStatus",
+    "BrowserApproval",
+    "BrowserRun",
+    "BrowserRunLog",
+    "LogLevel",
+    "RunStatus",
     "Earning",
     "EarningStatus",
     "Notification",

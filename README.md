@@ -7,7 +7,9 @@ Full product spec: [`docs/SURVEY_HUB_MASTER_SPEC.md`](docs/SURVEY_HUB_MASTER_SPE
 
 **Status:** see the roadmap in the spec. Done so far: foundation, dashboard, survey management,
 AI assistant (translate, explain, classify, grounded drafting), My Profile, earnings tracker,
-notifications and history. Not yet: browser assistant, scheduler, platform integrations. See [`docs/API_SPECIFICATION.md`](docs/API_SPECIFICATION.md).
+notifications, history, and a browser assistant with approval checkpoints
+([`docs/BROWSER_ASSISTANT.md`](docs/BROWSER_ASSISTANT.md)). Not yet: scheduler, platform
+integrations. See [`docs/API_SPECIFICATION.md`](docs/API_SPECIFICATION.md).
 
 ## Stack
 
@@ -45,6 +47,7 @@ Start only Postgres in Docker, publishing its port (uncomment `ports` under `db`
 cd backend
 python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
+python -m playwright install chromium               # for the browser assistant
 export DATABASE_URL=postgresql+psycopg://surveyhub:change_me@localhost:5432/surveyhub
 alembic upgrade head
 uvicorn app.main:app --reload --port 8000
@@ -67,6 +70,7 @@ mypy app
 pytest -q                                   # DB tests are skipped unless TEST_DATABASE_URL is set
 TEST_DATABASE_URL=postgresql+psycopg://surveyhub:change_me@localhost:5432/surveyhub_test pytest -q
 # ^ use a separate, empty database: tests migrate it and roll back after each test
+# Browser engine tests launch Chromium against the local test site; skipped if none is installed.
 alembic check                               # models and migrations in sync
 
 # frontend

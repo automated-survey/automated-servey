@@ -37,7 +37,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 export function SidebarNavFallback() {
   return (
     <div className="flex flex-col gap-0.5" aria-hidden>
-      {Array.from({ length: 9 }, (_, i) => (
+      {Array.from({ length: 10 }, (_, i) => (
         <div key={i} className="bg-accent/40 h-9 animate-pulse rounded-md" />
       ))}
     </div>

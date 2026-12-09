@@ -23,8 +23,9 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
       - run: pip install -e ".[dev]"
+      - run: python -m playwright install --with-deps chromium
       - run: ruff check . && ruff format --check .
       - run: mypy app
       - run: alembic upgrade head && alembic check
       - run: PGPASSWORD=change_me psql -h localhost -U surveyhub -d surveyhub -c "CREATE DATABASE surveyhub_test"
-      - run: pytest -q
+      - run: REQUIRE_BROWSER=1 pytest -q

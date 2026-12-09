@@ -341,6 +341,67 @@ function errorMessage(body: unknown, status: number): string {
   return `Request failed (HTTP ${status})`;
 }
 
+export type RunStatus =
+  "queued" | "running" | "waiting_for_user" | "completed" | "blocked" | "failed" | "cancelled";
+
+export interface BrowserRun {
+  id: number;
+  start_url: string;
+  survey_id: number | null;
+  status: RunStatus;
+  step: string | null;
+  page_kind: string | null;
+  current_url: string | null;
+  captured: Record<string, string | number> | null;
+  error: string | null;
+  cancel_requested: boolean;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface AutofillItem {
+  selector: string;
+  field_label: string;
+  field_type: string;
+  fact_id: number;
+  fact_label: string;
+  value: string;
+}
+
+export interface BrowserApproval {
+  id: number;
+  run_id: number;
+  kind: "autofill" | "user_action";
+  summary: string;
+  payload: { items?: AutofillItem[]; page_kind?: string; handover?: boolean } | null;
+  status: "pending" | "approved" | "rejected" | "expired";
+  expires_at: string;
+  decided_at: string | null;
+  created_at: string;
+}
+
+export interface BrowserRunLog {
+  id: number;
+  level: "info" | "warning" | "error";
+  message: string;
+  data: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface BrowserRunDetail extends BrowserRun {
+  logs: BrowserRunLog[];
+  approvals: BrowserApproval[];
+}
+
+export interface BrowserStatus {
+  enabled: boolean;
+  headless: boolean;
+  allowed_hosts: string[];
+  max_sessions: number;
+  active_runs: number;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     cache: "no-store",
@@ -466,4 +527,22 @@ export const api = {
   recentEvents: (limit = 50, signal?: AbortSignal) =>
     request<RecentSurveyEvent[]>(`/api/v1/surveys/events/recent?limit=${limit}`, { signal }),
   deleteSurvey: (id: number) => request<void>(`/api/v1/surveys/${id}`, { method: "DELETE" }),
+  browserStatus: (signal?: AbortSignal) =>
+    request<BrowserStatus>("/api/v1/browser/status", { signal }),
+  browserRuns: (signal?: AbortSignal) => request<BrowserRun[]>("/api/v1/browser/runs", { signal }),
+  browserRun: (id: number, signal?: AbortSignal) =>
+    request<BrowserRunDetail>(`/api/v1/browser/runs/${id}`, { signal }),
+  startBrowserRun: (url: string, surveyId?: number | null) =>
+    request<BrowserRun>("/api/v1/browser/runs", {
+      method: "POST",
+      body: JSON.stringify({ url, survey_id: surveyId ?? null }),
+    }),
+  cancelBrowserRun: (id: number) =>
+    request<BrowserRun>(`/api/v1/browser/runs/${id}/cancel`, { method: "POST" }),
+  deleteBrowserRun: (id: number) =>
+    request<void>(`/api/v1/browser/runs/${id}`, { method: "DELETE" }),
+  decideApproval: (id: number, approve: boolean) =>
+    request<BrowserApproval>(`/api/v1/browser/approvals/${id}/${approve ? "approve" : "reject"}`, {
+      method: "POST",
+    }),
 };

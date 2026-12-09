@@ -1,0 +1,19 @@
+<!doctype html><html><head><title>Test survey: Coffee habits</title>
+<meta name="survey:reward" content="0.75"><meta name="survey:currency" content="USD">
+</head>
+<body data-survey-id="T-100" data-survey-title="Coffee habits" data-survey-duration="8">
+<h1>Coffee habits survey</h1>
+<form method="post" action="/submit">
+  <p><label for="country">Country</label>
+     <select id="country" name="country"><option></option><option>Vietnam</option><option>Germany</option><option>United States</option></select></p>
+  <p><label for="city">City</label><input id="city" name="city" type="text"></p>
+  <fieldset data-profile-field="Household size"><legend>How many people live in your household?</legend>
+    <label><input type="radio" name="hh" value="1"> 1</label>
+    <label><input type="radio" name="hh" value="2"> 2</label>
+    <label><input type="radio" name="hh" value="3"> 3</label>
+    <label><input type="radio" name="hh" value="4+"> 4+</label>
+  </fieldset>
+  <p><label for="cups">Question 4: How many cups of coffee do you drink per day?</label><input id="cups" name="cups" type="number"></p>
+  <p><label><input type="checkbox" name="agree"> I confirm my answers are honest</label></p>
+  <button type="submit">Submit survey</button>
+</form></body></html>

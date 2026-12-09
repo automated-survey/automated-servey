@@ -77,3 +77,18 @@ See [AI_INTEGRATION.md](AI_INTEGRATION.md).
 | POST | `/notifications/read-all` | Mark all read. |
 
 Status changes create notifications: awaiting review → `approval_required`, completed → `record_reward`, expired/unavailable → `survey_unavailable`.
+
+## Browser assistant
+See [BROWSER_ASSISTANT.md](BROWSER_ASSISTANT.md) for the safeguards.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/browser/status` | enabled, headless, allowed hosts, session limit, active runs. |
+| GET | `/browser/check-url?url=` | `{allowed, reason}` from the URL policy. |
+| GET | `/browser/runs` | Newest first. `limit` ≤ 200. |
+| POST | `/browser/runs` | `{url, survey_id?}`. 422 if off the allowlist, 409 at the session limit, 503 if disabled. Starts the run on a worker thread. |
+| GET | `/browser/runs/{id}` | Run with its activity log and approval requests. |
+| POST | `/browser/runs/{id}/cancel` | Queued runs stop at once; running runs stop at the next check. 409 if finished. |
+| DELETE | `/browser/runs/{id}` | Only finished runs (409 otherwise). |
+| GET | `/browser/approvals` | Pending approval requests. |
+| POST | `/browser/approvals/{id}/approve` · `/reject` | 409 if already decided or expired. |

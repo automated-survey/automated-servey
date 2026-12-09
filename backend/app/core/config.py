@@ -30,6 +30,23 @@ class Settings(BaseSettings):
     anthropic_model: str = "claude-opus-5-5"
     ai_timeout_seconds: float = 60.0
 
+    # Browser assistant (Playwright). Only hosts listed here can be opened. The default allows
+    # only the bundled local test site. Add a real platform's host only after you have checked
+    # that its terms allow this kind of assistance.
+    browser_enabled: bool = True
+    browser_allowed_hosts: str = "localhost,127.0.0.1"
+    browser_executable_path: str = ""  # empty: Playwright's own Chromium
+    browser_headless: bool = True
+    browser_max_sessions: int = Field(default=2, ge=1, le=8)
+    browser_nav_timeout_seconds: float = Field(default=20.0, gt=0)
+    browser_nav_retries: int = Field(default=2, ge=0, le=5)
+    browser_approval_timeout_seconds: float = Field(default=900.0, gt=0)
+    browser_run_timeout_seconds: float = Field(default=3600.0, gt=0)
+
+    @property
+    def browser_hosts(self) -> list[str]:
+        return [h.strip().lower() for h in self.browser_allowed_hosts.split(",") if h.strip()]
+
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.frontend_url.split(",") if o.strip()]

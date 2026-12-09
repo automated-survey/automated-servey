@@ -16,4 +16,8 @@ Managed by Alembic (`backend/migrations`). `alembic check` in CI fails if models
 | `notifications` | 0004 | In-app notices: kind, title, body, link, `read_at`. |
 | `surveys.time_spent_minutes` | 0004 | Minutes you actually spent (0–1440). Used for earnings per hour. |
 
+| `browser_runs` | 0005 | One browser assistant run: start URL, status, current step, page kind, captured page metadata (JSONB), error, `cancel_requested`. |
+| `browser_run_logs` | 0005 | Activity log per run (info/warning/error). Cascades with the run. |
+| `browser_approvals` | 0005 | Human approval requests: kind (`autofill`, `user_action`), summary, payload (the exact field → value list), status, `expires_at`. |
+
 Planned (later phases): automation_jobs, automation_runs, automation_logs.
