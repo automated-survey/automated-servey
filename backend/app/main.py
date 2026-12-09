@@ -6,11 +6,13 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.core.security import ApiTokenMiddleware, SecurityHeadersMiddleware
 from app.services.errors import ServiceError
 
 
@@ -70,6 +72,10 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         logger.info("starting %s (%s)", settings.app_name, settings.app_env)
+        if settings.app_env == "production" and settings.secret_key == "change_me":
+            logger.warning("SECRET_KEY is the default value; set a random one in .env")
+        if not settings.api_token:
+            logger.info("API_TOKEN is not set: keep the API bound to localhost")
         if settings.app_env != "test":  # tests manage their own database state
             _recover_browser_runs(logger)
             _start_automation(logger, settings.scheduler_enabled)
@@ -84,12 +90,17 @@ def create_app() -> FastAPI:
         debug=settings.app_debug,
         lifespan=lifespan,
     )
+    # Order: the last added runs first. CORS must answer preflights before the token check.
+    if settings.api_token:
+        app.add_middleware(ApiTokenMiddleware, token=settings.api_token)
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_hosts)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
     )
 
     @app.exception_handler(ServiceError)

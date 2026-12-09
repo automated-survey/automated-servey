@@ -117,3 +117,19 @@ See [AUTOMATION.md](AUTOMATION.md).
 | GET | `/automation/runs` | `job_id?`, `limit` ≤ 200. Newest first. |
 | GET | `/automation/runs/{id}` | Run with its log. |
 | POST | `/automation/runs/{id}/stop` | Asks a running run to stop at its next check. 409 if not running. |
+
+## Settings and privacy
+See [SECURITY.md](SECURITY.md).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/settings` | App, security, AI, browser and scheduler status, retention days, DB revision. Says whether secrets are set; never returns them. |
+| GET | `/privacy/summary` | Row counts per kind of stored data. |
+| GET | `/privacy/export` | Everything as one JSON file (`survey-hub-export/1`), sent as an attachment. |
+| POST | `/privacy/delete` | `{scope, confirm: "DELETE"}`. Scopes: `profile`, `ai_history`, `browser_history`, `automation_history`, `notifications`, `surveys`, `earnings`, `all`. Returns removed counts. 422 without the confirmation, 409 while browser runs or workflow runs are open. |
+| POST | `/privacy/purge` | Applies the retention limit now. Returns removed counts. |
+
+## Access token
+When the backend runs with `API_TOKEN` set, every route except `/health` and the OpenAPI docs
+needs `Authorization: Bearer <token>`; without it the answer is 401. Requests with a `Host`
+header outside `ALLOWED_HOSTS` get 400.

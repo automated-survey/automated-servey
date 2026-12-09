@@ -10,6 +10,7 @@ from app.api.v1 import (
     notifications,
     platforms,
     profile,
+    settings_privacy,
     surveys,
 )
 
@@ -24,3 +25,4 @@ api_router.include_router(notifications.router)
 api_router.include_router(browser.router)
 api_router.include_router(integrations.router)
 api_router.include_router(automation.router)
+api_router.include_router(settings_privacy.router)

@@ -87,24 +87,30 @@ CI runs the same checks in `.github/workflows/`.
 ```text
 backend/
   app/
-    main.py            FastAPI app factory, CORS, router
-    core/              settings, structured JSON logging (with secret redaction), DB session
-    api/v1/            routes: health, platforms, surveys
-    models/            SQLAlchemy models (Platform, Survey, SurveyEvent, status transitions)
+    main.py            FastAPI app factory, middleware (token, security headers, hosts, CORS)
+    core/              settings, JSON logging (secret redaction), DB session, security middleware
+    api/v1/            routes: health, platforms, surveys, profile, assistant, earnings,
+                       notifications, browser, integrations, automation, settings, privacy
+    models/            SQLAlchemy models
     schemas/           Pydantic request/response models
-    services/          use cases (survey create/update/status, duplicate checks, summary)
-    repositories/      queries (filters, sorting, pagination, totals)
-  migrations/          Alembic (0001 platforms + seed, 0002 surveys + survey_events)
+    services/          use cases (surveys, earnings, adapters, automation, privacy)
+    repositories/      survey queries (filters, sorting, pagination, totals)
+    ai/                Claude client, prompts, guards (AI assistant)
+    browser/           Playwright engine: policy, detector, inspector, autofill plan, runner
+    adapters/          platform adapters and the integration registry
+    automation/        workflows, job runner, scheduler
+  migrations/          Alembic 0001-0007
+  testsite/            local pages the browser tests run against
   tests/
 frontend/
-  app/                 routes: /, /surveys, /surveys/new, /surveys/[id], /surveys/[id]/edit,
-                       /platforms, plus placeholders for later sections
+  app/                 one folder per route (/, surveys, platforms, profile, assistant, earnings,
+                       history, browser, automation, settings)
   components/          app shell, sidebar, states (loading/empty/error), ui primitives
-  features/            dashboard, surveys, platforms
+  features/            one folder per section
   lib/                 api client, formatters, useApi hook, nav config
-  lib/mock/            SAMPLE data for dashboard cards whose feature isn't built yet
   tests/
-docs/                  spec and architecture notes
+scripts/               setup scripts, backup.py
+docs/                  spec, architecture, API, security and QA notes
 ```
 
 ## Rules this project follows
@@ -117,9 +123,39 @@ These come from the spec and apply to every phase:
 - Missing data is shown as missing, never as zero. Estimated rewards are never shown as confirmed.
 - Secrets stay in `.env` (git-ignored) and are redacted from logs.
 
+## Backup and restore
+
+Backups use `pg_dump`/`pg_restore` (install the PostgreSQL client tools, same major version as
+the server). The script reads `DATABASE_URL` from the environment or `.env`.
+
+```bash
+python scripts/backup.py backup                          # writes backups/surveyhub-<time>.dump + .sha256
+python scripts/backup.py verify backups/<file>.dump      # checks the checksum and the archive
+python scripts/backup.py restore backups/<file>.dump --yes
+```
+
+Restore replaces the current data in one transaction. Stop the backend first and run
+`alembic upgrade head` afterwards if the backup came from an older version. Backups hold your
+profile facts and earnings, are written with owner-only permissions, and `backups/` is
+git-ignored. Keep copies somewhere private.
+
+Without local client tools, use the database container:
+
+```bash
+docker compose exec -T db pg_dump -U surveyhub -Fc surveyhub > backups/surveyhub.dump
+docker compose exec -T db pg_restore -U surveyhub -d surveyhub --clean --if-exists < backups/surveyhub.dump
+```
+
+Settings in the app also lets you export everything as JSON, delete data by category, and
+clean up old logs. See `docs/SECURITY.md`.
+
 ## Known limitations
 
-- No authentication yet. Run it on your own machine only (ports are bound to localhost).
+See `docs/QA_REPORT.md` for the full list. The main ones:
+
+- Built for one person on one machine. Ports are bound to localhost. If anything else can reach
+  the backend, set `API_TOKEN`.
+- No real survey platform has an automated integration. YouGov, Toluna and ySense stay manual or
+  user-assisted, because no member API or written automation permission was found.
+- The AI assistant was tested against a fake client only. It needs your own Anthropic API key.
 - Sorting by reward compares raw numbers across currencies and points.
-- shadcn/ui primitives were written by hand to match the shadcn conventions in `components.json`;
-  more can be added later with `npx shadcn@latest add <component>`.

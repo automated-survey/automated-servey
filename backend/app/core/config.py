@@ -24,6 +24,13 @@ class Settings(BaseSettings):
     log_json: bool = True
 
     secret_key: str = Field(default="change_me", repr=False)
+    # Optional bearer token for every API call except /health. Empty = no token (local only).
+    api_token: str = Field(default="", repr=False)
+    # Host headers the API answers to. Blocks DNS rebinding from web pages.
+    allowed_hosts: str = "localhost,127.0.0.1,backend"
+
+    # Data retention: logs, AI usage records and read notifications older than this are purged.
+    retention_days: int = Field(default=90, ge=1, le=3650)
 
     # AI assistant. Leave the key empty to disable AI features.
     anthropic_api_key: str = Field(default="", repr=False)
@@ -51,6 +58,11 @@ class Settings(BaseSettings):
     @property
     def browser_hosts(self) -> list[str]:
         return [h.strip().lower() for h in self.browser_allowed_hosts.split(",") if h.strip()]
+
+    @property
+    def trusted_hosts(self) -> list[str]:
+        hosts = [h.strip() for h in self.allowed_hosts.split(",") if h.strip()]
+        return [*hosts, "testserver"] if self.app_env == "test" else hosts
 
     @property
     def cors_origins(self) -> list[str]:

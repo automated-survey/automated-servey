@@ -12,9 +12,11 @@ from app.core.database import get_sessionmaker
 @lru_cache
 def get_scheduler() -> AutomationScheduler:
     s = get_settings()
-    return AutomationScheduler(
+    sched = AutomationScheduler(
         get_sessionmaker(),
         JobRunner(get_sessionmaker(), registry),
         tick_seconds=s.scheduler_tick_seconds,
         workers=s.scheduler_workers,
     )
+    sched.retention_days = s.retention_days
+    return sched
