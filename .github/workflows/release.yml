@@ -1,0 +1,41 @@
+name: release
+
+# Builds survey-hub.zip (the whole app with its start scripts) and attaches it to a GitHub
+# Release. Runs when a version tag such as v1.0.0 is pushed, or by hand from the Actions tab.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag to create or update, for example v1.0.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the zip
+        run: |
+          # .gitattributes keeps .bat files CRLF and drops .github from the archive.
+          git archive --format=zip --prefix=survey-hub/ -o survey-hub.zip HEAD
+          unzip -l survey-hub.zip | tail -1
+          # Fail if a secret file slipped in.
+          if unzip -l survey-hub.zip | grep -E '/\.env$'; then exit 1; fi
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" survey-hub.zip --clobber
+          else
+            gh release create "$TAG" survey-hub.zip --target "$GITHUB_SHA" \
+              --title "Survey Hub $TAG" --generate-notes
+          fi

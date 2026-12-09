@@ -4,6 +4,7 @@ Personal, local-first dashboard for managing legitimate online survey platforms:
 rewards, translate and explain questions, and keep a human in control of every answer and submission.
 
 Full product spec: [`docs/SURVEY_HUB_MASTER_SPEC.md`](docs/SURVEY_HUB_MASTER_SPEC.md).
+To just use the app, see [Download](#download).
 
 **Status:** see the roadmap in the spec. Done so far: foundation, dashboard, survey management,
 AI assistant (translate, explain, classify, grounded drafting), My Profile, earnings tracker,
@@ -12,6 +13,46 @@ notifications, history, and a browser assistant with approval checkpoints
 ([`docs/PLATFORM_INTEGRATIONS.md`](docs/PLATFORM_INTEGRATIONS.md)). No platform has an automatic
 integration: none publishes an API or permission for members' tools. Workflow scheduler and
 Automation Center: [`docs/AUTOMATION.md`](docs/AUTOMATION.md). See [`docs/API_SPECIFICATION.md`](docs/API_SPECIFICATION.md).
+
+## Download
+
+**[Download survey-hub.zip](https://github.com/automated-survey/automated-servey/releases/latest/download/survey-hub.zip)**
+(latest release; all versions are on the [Releases page](https://github.com/automated-survey/automated-servey/releases)).
+
+The zip holds the whole app and a start script for each system. It runs on your own computer
+with Docker, and nothing is sent anywhere except the AI requests you make with your own key.
+
+**You need** [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows, macOS)
+or Docker Engine with Compose (Linux), running, and a few GB of free disk space.
+
+**Files in the zip**
+
+| File | What it does |
+|---|---|
+| `start-windows.bat` | Windows: double-click to start. Opens http://localhost:3000 when ready. |
+| `start-mac.command` | macOS: double-click to start. The first time, right-click it and choose Open, because it is not signed. |
+| `start-linux.sh` | Linux: run `./start-linux.sh` in a terminal. |
+| `stop-windows.bat`, `stop-mac.command`, `stop-linux.sh` | Stop the app. Your data is kept. |
+| `.env.example` | Settings template. The first start copies it to `.env` with new random passwords. |
+| `docs/` | Guides: security, browser assistant, automation, QA report. |
+
+**Steps**
+
+1. Download the zip and unzip it anywhere (for example your Documents folder).
+2. Start Docker Desktop and wait until it says it is running.
+3. Double-click the start file for your system. The first start builds the app and takes
+   several minutes; later starts take seconds.
+4. Your browser opens Survey Hub at http://localhost:3000.
+5. Optional: to use translation and the AI assistant, put your Anthropic API key in `.env`
+   (`ANTHROPIC_API_KEY=...`) and run the start file again.
+
+To update, download the new zip, unzip it over the old folder (keep your `.env`), and start
+again. Your data lives in a Docker volume, so it survives updates. Back it up first with
+`python scripts/backup.py backup` (see [Backup and restore](#backup-and-restore)).
+
+**For maintainers:** a release is made by pushing a version tag (`git tag v1.0.0 && git push
+origin v1.0.0`) or by running the `release` workflow from the Actions tab. The workflow builds
+`survey-hub.zip` with `git archive` and attaches it to the release.
 
 ## Stack
 
