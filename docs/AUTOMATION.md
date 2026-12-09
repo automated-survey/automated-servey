@@ -31,3 +31,12 @@ None of them answers, submits or opens surveys.
 - Configuration lives only in PostgreSQL (`automation_jobs`), so restarts lose nothing.
 
 `SCHEDULER_ENABLED=false` (the default) keeps the scheduler off. **Run now** still works.
+
+## Alerts
+
+- Survey discovery (only for platforms with a verified integration) notifies about new surveys
+  and names the one with the most reward per minute.
+- The availability check also alerts once per survey when an open survey closes within 24 hours.
+  This works for every platform, because it uses the expiry time you entered.
+- The dashboard's "Best surveys to take now" ranks open surveys by reward per estimated minute,
+  each in its own currency.

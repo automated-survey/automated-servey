@@ -76,6 +76,10 @@ class MemoryRunStore:
         with self.lock:
             return str(self.approvals[approval_id - 1]["status"])
 
+    def approval_payload(self, approval_id: int) -> dict[str, Any]:
+        with self.lock:
+            return dict(self.approvals[approval_id - 1]["payload"])
+
     def expire_approval(self, approval_id: int) -> None:
         with self.lock:
             a = self.approvals[approval_id - 1]
@@ -89,8 +93,10 @@ class MemoryRunStore:
         with self.lock:
             return next((a for a in self.approvals if a["status"] == "pending"), None)
 
-    def decide(self, status: str) -> dict[str, Any]:
+    def decide(self, status: str, selectors: list[str] | None = None) -> dict[str, Any]:
         with self.lock:
             a = next(a for a in self.approvals if a["status"] == "pending")
+            if selectors is not None:
+                a["payload"] = {**a["payload"], "approved_selectors": selectors}
             a["status"] = status
             return a

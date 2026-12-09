@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 
 import { AutomationActivity } from "./activity-feeds";
+import { BestSurveys } from "./best-surveys";
 import { PlatformStatus } from "./platform-status";
 import { RecentSurveys } from "./recent-surveys";
 import { SummaryCards } from "./summary-cards";
@@ -25,6 +26,7 @@ export function Dashboard() {
       <SummaryCards state={summary.state} onRetry={summary.reload} rewards={totals} />
       <div className="grid gap-4 lg:grid-cols-3">
         <RecentSurveys />
+        <BestSurveys />
         <PlatformStatus />
         <Card>
           <CardHeader>

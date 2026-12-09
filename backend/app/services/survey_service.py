@@ -2,6 +2,7 @@
 
 import logging
 import math
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import select
@@ -37,12 +38,19 @@ OPEN_STATUSES = (
 )
 
 
+def reward_per_minute(survey: Survey) -> Decimal | None:
+    if survey.estimated_reward is None or not survey.estimated_duration_minutes:
+        return None
+    return (survey.estimated_reward / survey.estimated_duration_minutes).quantize(Decimal("0.0001"))
+
+
 def to_read(survey: Survey) -> SurveyRead:
     data = SurveyRead.model_validate(
         {
             **{c: getattr(survey, c) for c in _READ_ATTRS},
             "platform": survey.platform,
             "extra": survey.extra,
+            "reward_per_minute": reward_per_minute(survey),
             "allowed_next_statuses": sorted(
                 ALLOWED_TRANSITIONS[SurveyStatus(survey.status)], key=list(SurveyStatus).index
             ),
@@ -127,6 +135,11 @@ class SurveyService:
             )
             for e, title, pname in self.db.execute(stmt)
         ]
+
+    def best(self, limit: int) -> list[SurveyRead]:
+        """Open surveys worth opening first: highest reward per estimated minute. Surveys
+        without a reward or a duration cannot be ranked and are left out."""
+        return [to_read(s) for s in self.repo.best_open(limit)]
 
     def summary(self) -> SurveySummary:
         counts = self.repo.count_by_status()

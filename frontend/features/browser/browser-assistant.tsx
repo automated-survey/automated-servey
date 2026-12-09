@@ -21,6 +21,8 @@ import { formatDate } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
 
+import { QuestionHelper } from "./question-helper";
+
 export const RUN_STATUS: Record<RunStatus, { label: string; variant: BadgeVariant }> = {
   queued: { label: "Queued", variant: "outline" },
   running: { label: "Running", variant: "info" },
@@ -109,12 +111,23 @@ export function ApprovalCard({
   const [error, setError] = useState<string | null>(null);
   const items = approval.payload?.items ?? [];
   const isFill = approval.kind === "autofill";
+  const [chosen, setChosen] = useState<Set<string>>(() => new Set(items.map((i) => i.selector)));
+  const toggle = (sel: string) =>
+    setChosen((prev) => {
+      const next = new Set(prev);
+      if (next.has(sel)) next.delete(sel);
+      else next.add(sel);
+      return next;
+    });
 
   async function decide(approve: boolean) {
     setBusy(true);
     setError(null);
     try {
-      await api.decideApproval(approval.id, approve);
+      const selectors = isFill
+        ? items.map((i) => i.selector).filter((s) => chosen.has(s))
+        : undefined;
+      await api.decideApproval(approval.id, approve, selectors);
       onDecided();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -134,6 +147,9 @@ export function ApprovalCard({
         <table className="mt-3 w-full text-sm">
           <thead className="text-muted-foreground text-left text-xs">
             <tr>
+              <th className="w-8 py-1 font-normal">
+                <span className="sr-only">Fill</span>
+              </th>
               <th className="py-1 font-normal">Field on the page</th>
               <th className="py-1 font-normal">Value</th>
               <th className="py-1 font-normal">From your fact</th>
@@ -142,7 +158,22 @@ export function ApprovalCard({
           <tbody>
             {items.map((i) => (
               <tr key={i.selector} className="border-border border-t">
-                <td className="py-1.5 pr-2">{i.field_label}</td>
+                <td className="py-1.5 pr-2">
+                  <input
+                    type="checkbox"
+                    aria-label={`Fill ${i.field_label}`}
+                    checked={chosen.has(i.selector)}
+                    onChange={() => toggle(i.selector)}
+                  />
+                </td>
+                <td className="py-1.5 pr-2">
+                  {i.field_label}
+                  {i.match === "similar" && (
+                    <Badge variant="warning" className="ml-2">
+                      similar wording, check it
+                    </Badge>
+                  )}
+                </td>
                 <td className="py-1.5 pr-2 font-medium">{i.value}</td>
                 <td className="text-muted-foreground py-1.5">{i.fact_label}</td>
               </tr>
@@ -152,11 +183,19 @@ export function ApprovalCard({
       )}
       <p className="text-muted-foreground mt-2 text-xs">
         Expires {formatDate(approval.expires_at, true)}.
-        {isFill && " Only these fields are filled. Nothing is submitted."}
+        {isFill && " Only the ticked fields are filled. Nothing is submitted."}
       </p>
       <div className="mt-3 flex gap-2">
-        <Button size="sm" disabled={busy} onClick={() => void decide(true)}>
-          {isFill ? "Fill these fields" : approval.payload?.handover ? "Done" : "Continue"}
+        <Button
+          size="sm"
+          disabled={busy || (isFill && chosen.size === 0)}
+          onClick={() => void decide(true)}
+        >
+          {isFill
+            ? `Fill ${chosen.size} field${chosen.size === 1 ? "" : "s"}`
+            : approval.payload?.handover
+              ? "Done"
+              : "Continue"}
         </Button>
         <Button size="sm" variant="outline" disabled={busy} onClick={() => void decide(false)}>
           {isFill ? "Don't fill" : "Stop"}
@@ -303,12 +342,14 @@ function RunDetail({ id, onChanged }: { id: number; onChanged: () => void }) {
         <div>
           <h3 className="mb-2 text-sm font-medium">What the page says about itself</h3>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
-            {Object.entries(r.captured).map(([k, v]) => (
-              <div key={k}>
-                <dt className="text-muted-foreground text-xs">{CAPTURED_LABELS[k] ?? k}</dt>
-                <dd>{String(v)}</dd>
-              </div>
-            ))}
+            {Object.entries(r.captured)
+              .filter(([, v]) => typeof v === "string" || typeof v === "number")
+              .map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-muted-foreground text-xs">{CAPTURED_LABELS[k] ?? k}</dt>
+                  <dd>{String(v)}</dd>
+                </div>
+              ))}
           </dl>
           {r.captured.title && (
             <div className="mt-3">
@@ -317,6 +358,8 @@ function RunDetail({ id, onChanged }: { id: number; onChanged: () => void }) {
           )}
         </div>
       )}
+
+      {(r.captured?.questions?.length ?? 0) > 0 && <QuestionHelper run={r} onChanged={reload} />}
 
       <div>
         <h3 className="mb-2 text-sm font-medium">Activity</h3>

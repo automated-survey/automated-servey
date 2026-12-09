@@ -21,6 +21,23 @@ class RunLogRead(BaseModel):
     created_at: datetime
 
 
+class ApprovalDecision(BaseModel):
+    """For autofill: the fields the user ticked. Omit to approve every proposed field."""
+
+    selectors: list[str] | None = Field(default=None, max_length=200)
+
+
+class QuestionTranslation(BaseModel):
+    index: int = Field(ge=0)
+    question_vi: str
+    options_vi: list[str] = Field(default_factory=list)
+    explanation_vi: str
+
+
+class PageTranslation(BaseModel):
+    items: list[QuestionTranslation]
+
+
 class ApprovalRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

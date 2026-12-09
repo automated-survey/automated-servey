@@ -30,6 +30,22 @@ can only be stopped, and filled fields are not kept after the run ends. For real
 backend on your machine with `BROWSER_HEADLESS=false`: a window opens, the engine fills what you
 approved, and the run waits for you to press **Done** after you submit.
 
+## Saved answers and per-field approval
+
+- Autofill uses your active, non-sensitive My Profile facts. A fact can carry other wordings of
+  its question (`question_aliases`). A field matches when its label, site key or name equals the
+  fact's label or one of those wordings ("exact"), or when its wording is clearly close to one of
+  them ("similar": at least 80% word overlap after dropping numbering like "Question 4:" and
+  filler words, with no equally close second fact). Similar matches are flagged on the card.
+- The approval card has a tick box per field. Only ticked fields are filled. Choice fields still
+  need an exact option match. Declarations, checkboxes, passwords and eligibility wording are
+  never offered.
+- Each run keeps the page's questions (labels and options only, never what is typed). From the
+  run you can save your own answer for a question; it becomes a fact with the question as its
+  wording, so the next survey that asks it gets it proposed. Declarations cannot be saved.
+- "Translate to Vietnamese" sends those questions to the AI once and shows the translation and a
+  short explanation beside each one. It never suggests which answer to pick.
+
 ## Local test site
 
 ```bash

@@ -3,17 +3,21 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
+from app.ai.provider import AIProvider, get_ai_provider
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
 from app.schemas.browser import (
+    ApprovalDecision,
     ApprovalRead,
     BrowserStatus,
+    PageTranslation,
     RunCreate,
     RunDetail,
     RunLogRead,
     RunRead,
     UrlCheck,
 )
+from app.services.assistant_service import AssistantService
 from app.services.browser_service import BrowserService, Submit
 
 router = APIRouter(prefix="/browser", tags=["browser"])
@@ -95,10 +99,27 @@ def pending_approvals(service: Service) -> list[ApprovalRead]:
 
 
 @router.post("/approvals/{approval_id}/approve", response_model=ApprovalRead)
-def approve(service: Service, approval_id: int) -> ApprovalRead:
-    return ApprovalRead.model_validate(service.decide(approval_id, approve=True))
+def approve(
+    service: Service, approval_id: int, body: ApprovalDecision | None = None
+) -> ApprovalRead:
+    selectors = body.selectors if body else None
+    return ApprovalRead.model_validate(
+        service.decide(approval_id, approve=True, selectors=selectors)
+    )
 
 
 @router.post("/approvals/{approval_id}/reject", response_model=ApprovalRead)
 def reject(service: Service, approval_id: int) -> ApprovalRead:
     return ApprovalRead.model_validate(service.decide(approval_id, approve=False))
+
+
+@router.post("/runs/{run_id}/translate", response_model=PageTranslation)
+def translate_run_page(
+    service: Service,
+    run_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    provider: Annotated[AIProvider | None, Depends(get_ai_provider)],
+) -> PageTranslation:
+    """Vietnamese translation and explanation of the questions on the run's survey page.
+    Kept with the run, so asking again costs nothing."""
+    return service.translate_page(run_id, AssistantService(db, provider))

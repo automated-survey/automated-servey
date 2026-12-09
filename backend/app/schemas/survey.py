@@ -99,6 +99,8 @@ class SurveyRead(BaseModel):
     estimated_reward: Decimal | None
     reward_currency: str | None
     estimated_duration_minutes: int | None
+    # Reward per estimated minute, in the survey's own currency. None when either is unknown.
+    reward_per_minute: Decimal | None = None
     time_spent_minutes: int | None
     survey_url: str | None
     status: SurveyStatus
@@ -116,6 +118,7 @@ class SurveySort(StrEnum):
     DISCOVERED_AT = "discovered_at"
     REWARD = "estimated_reward"
     DURATION = "estimated_duration_minutes"
+    REWARD_PER_MINUTE = "reward_per_minute"
     EXPIRES_AT = "expires_at"
     TITLE = "title"
     UPDATED_AT = "updated_at"

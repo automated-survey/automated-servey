@@ -80,6 +80,8 @@ export interface Survey {
   estimated_reward: string | null;
   reward_currency: string | null;
   estimated_duration_minutes: number | null;
+  /** Reward per estimated minute in the survey's own currency. Null when either is unknown. */
+  reward_per_minute?: string | null;
   time_spent_minutes: number | null;
   survey_url: string | null;
   status: SurveyStatus;
@@ -127,6 +129,7 @@ export type SurveySort =
   | "discovered_at"
   | "estimated_reward"
   | "estimated_duration_minutes"
+  | "reward_per_minute"
   | "expires_at"
   | "title"
   | "updated_at";
@@ -185,6 +188,8 @@ export interface ProfileFact {
   share_with_ai: boolean;
   is_sensitive: boolean;
   is_active: boolean;
+  /** Other wordings of the question this answer is for. Autofill recognises them. */
+  question_aliases: string[];
   source: string;
   last_confirmed_at: string;
   created_at: string;
@@ -194,7 +199,7 @@ export interface ProfileFact {
 export type FactInput = Pick<
   ProfileFact,
   "category" | "label" | "value" | "share_with_ai" | "is_sensitive"
->;
+> & { question_aliases?: string[] };
 
 export interface AssistantStatus {
   configured: boolean;
@@ -323,7 +328,8 @@ export type NotificationKind =
   | "approval_required"
   | "survey_unavailable"
   | "reward_updated"
-  | "record_reward";
+  | "record_reward"
+  | "survey_expiring";
 
 export interface AppNotification {
   id: number;
@@ -385,13 +391,40 @@ export interface BrowserRun {
   step: string | null;
   page_kind: string | null;
   current_url: string | null;
-  captured: Record<string, string | number> | null;
+  captured: RunCaptured | null;
   error: string | null;
   cancel_requested: boolean;
   created_at: string;
   started_at: string | null;
   finished_at: string | null;
 }
+
+export interface PageQuestion {
+  selector: string;
+  label: string;
+  type: string;
+  options: string[];
+  required?: boolean;
+  /** Declarations and eligibility checks: never filled or saved, you answer them. */
+  answer_yourself?: boolean;
+}
+
+export interface QuestionTranslation {
+  index: number;
+  question_vi: string;
+  options_vi: string[];
+  explanation_vi: string;
+}
+
+export interface PageTranslation {
+  items: QuestionTranslation[];
+}
+
+export type RunCaptured = {
+  title?: string;
+  questions?: PageQuestion[];
+  translations?: PageTranslation;
+} & Record<string, unknown>;
 
 export interface AutofillItem {
   selector: string;
@@ -400,6 +433,8 @@ export interface AutofillItem {
   fact_id: number;
   fact_label: string;
   value: string;
+  /** exact: same wording as a saved question. similar: close wording, check it. */
+  match?: "exact" | "similar";
 }
 
 export interface BrowserApproval {
@@ -679,10 +714,15 @@ export const api = {
     request<BrowserRun>(`/api/v1/browser/runs/${id}/cancel`, { method: "POST" }),
   deleteBrowserRun: (id: number) =>
     request<void>(`/api/v1/browser/runs/${id}`, { method: "DELETE" }),
-  decideApproval: (id: number, approve: boolean) =>
+  decideApproval: (id: number, approve: boolean, selectors?: string[]) =>
     request<BrowserApproval>(`/api/v1/browser/approvals/${id}/${approve ? "approve" : "reject"}`, {
       method: "POST",
+      ...(approve && selectors ? { body: JSON.stringify({ selectors }) } : {}),
     }),
+  translateRun: (runId: number) =>
+    request<PageTranslation>(`/api/v1/browser/runs/${runId}/translate`, { method: "POST" }),
+  bestSurveys: (limit = 5, signal?: AbortSignal) =>
+    request<Survey[]>(`/api/v1/surveys/best?limit=${limit}`, { signal }),
   integration: (platformId: number, signal?: AbortSignal) =>
     request<PlatformIntegration>(`/api/v1/platforms/${platformId}/integration`, { signal }),
   validatePlatform: (platformId: number) =>

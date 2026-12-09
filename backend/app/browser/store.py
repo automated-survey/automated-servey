@@ -37,6 +37,7 @@ class RunStore(Protocol):
         self, run_id: int, kind: str, summary: str, payload: dict[str, Any], timeout_s: float
     ) -> int: ...
     def approval_status(self, approval_id: int) -> str: ...
+    def approval_payload(self, approval_id: int) -> dict[str, Any]: ...
     def expire_approval(self, approval_id: int) -> None: ...
     def autofill_facts(self) -> list[FactRef]: ...
 
@@ -101,6 +102,11 @@ class DbRunStore:
             a = db.get(BrowserApproval, approval_id)
             return a.status if a else ApprovalStatus.EXPIRED
 
+    def approval_payload(self, approval_id: int) -> dict[str, Any]:
+        with self._make() as db:
+            a = db.get(BrowserApproval, approval_id)
+            return dict(a.payload or {}) if a else {}
+
     def expire_approval(self, approval_id: int) -> None:
         with self._make() as db:
             db.execute(
@@ -121,7 +127,7 @@ class DbRunStore:
                     ProfileFact.is_active.is_(True), ProfileFact.is_sensitive.is_(False)
                 )
             )
-            return [FactRef(f.id, f.label, f.value) for f in rows]
+            return [FactRef(f.id, f.label, f.value, tuple(f.question_aliases or ())) for f in rows]
 
 
 def recover_interrupted_runs(db: Session) -> int:

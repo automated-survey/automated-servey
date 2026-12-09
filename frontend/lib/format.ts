@@ -45,6 +45,15 @@ export function formatMoney(amount: string | null, currency: string | null): str
   }
 }
 
+/** "0.10 USD/min". Shown in the survey's own currency; never converted. */
+export function formatRate(rate: string | null | undefined, currency: string | null): string {
+  if (rate == null || currency === null) return MISSING;
+  const n = Number(rate);
+  if (!Number.isFinite(n)) return MISSING;
+  const digits = n >= 1 ? 2 : n >= 0.01 ? 3 : 4;
+  return `${n.toLocaleString("en-US", { maximumFractionDigits: digits })} ${currency}/min`;
+}
+
 export function formatTotals(totals: CurrencyAmount[]): string | null {
   if (totals.length === 0) return null;
   return totals.map((t) => formatMoney(t.amount, t.currency)).join(" + ");

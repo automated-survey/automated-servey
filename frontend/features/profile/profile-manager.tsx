@@ -7,7 +7,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, Input, Select } from "@/components/ui/form";
+import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { type FactInput, type ProfileFact, QUESTION_CATEGORIES, api } from "@/lib/api";
 import { CATEGORY_LABELS, formatDate } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
@@ -135,6 +135,62 @@ function AddFact({ onAdded }: { onAdded: () => void }) {
   );
 }
 
+/** Question wordings this answer is for. Autofill offers the fact when a survey asks one of
+ * them, or something worded very closely. */
+function AliasEditor({
+  fact,
+  onSave,
+}: {
+  fact: ProfileFact;
+  onSave: (aliases: string[]) => Promise<void>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(fact.question_aliases.join("\n"));
+  const aliases = fact.question_aliases;
+  if (!editing) {
+    return (
+      <p className="text-muted-foreground mt-1 text-xs">
+        {aliases.length > 0 ? `Also used for: ${aliases.join(" · ")} ` : ""}
+        <button
+          type="button"
+          className="text-primary hover:underline"
+          onClick={() => setEditing(true)}
+        >
+          {aliases.length > 0 ? "Edit question wordings" : "Add question wordings"}
+        </button>
+      </p>
+    );
+  }
+  return (
+    <div className="mt-2 flex flex-col gap-2">
+      <Textarea
+        aria-label={`Question wordings for ${fact.label}`}
+        placeholder="One question per line, as surveys ask it"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <div className="flex gap-2">
+        <Button
+          size="sm"
+          onClick={() =>
+            void onSave(
+              text
+                .split("\n")
+                .map((l) => l.trim())
+                .filter(Boolean),
+            ).then(() => setEditing(false))
+          }
+        >
+          Save wordings
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => setEditing(false)}>
+          Cancel
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function FactRow({ fact, onChanged }: { fact: ProfileFact; onChanged: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const run = async (fn: () => Promise<unknown>) => {
@@ -167,6 +223,10 @@ function FactRow({ fact, onChanged }: { fact: ProfileFact; onChanged: () => void
         <p className="text-muted-foreground text-xs">
           {CATEGORY_LABELS[fact.category]} · confirmed {formatDate(fact.last_confirmed_at)}
         </p>
+        <AliasEditor
+          fact={fact}
+          onSave={(aliases) => run(() => api.updateFact(fact.id, { question_aliases: aliases }))}
+        />
       </div>
       <label className="text-muted-foreground flex items-center gap-2 text-xs">
         <Toggle
