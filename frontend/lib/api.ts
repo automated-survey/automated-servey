@@ -476,6 +476,33 @@ export interface AutomationRunDetail extends AutomationRun {
   logs: { id: number; level: string; message: string; created_at: string }[];
 }
 
+export const DELETE_SCOPES = [
+  "profile",
+  "ai_history",
+  "browser_history",
+  "automation_history",
+  "notifications",
+  "surveys",
+  "earnings",
+  "all",
+] as const;
+export type DeleteScope = (typeof DELETE_SCOPES)[number];
+
+export interface AppSettings {
+  app: { name: string; version: string; env: string };
+  security: {
+    api_token_set: boolean;
+    secret_key_is_default: boolean;
+    allowed_hosts: string[];
+    cors_origins: string[];
+  };
+  ai: { configured: boolean; model: string; profile_sharing: boolean };
+  browser: { enabled: boolean; headless: boolean; allowed_hosts: string[] };
+  scheduler: { enabled: boolean; tick_seconds: number };
+  retention_days: number;
+  database_revision: string | null;
+}
+
 export interface SchedulerStatus {
   enabled: boolean;
   running: boolean;
@@ -484,12 +511,41 @@ export interface SchedulerStatus {
   running_runs: number;
 }
 
+// ---- access token ---------------------------------------------------------
+// Optional. When the backend runs with API_TOKEN set, every request must carry it.
+// It is kept in this browser's localStorage only and sent as a bearer token.
+
+export const TOKEN_STORAGE_KEY = "survey-hub.api-token";
+
+export function getApiToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setApiToken(token: string | null): void {
+  if (typeof window === "undefined") return;
+  if (token) window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+  else window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+}
+
+export function authHeaders(): Record<string, string> {
+  const token = getApiToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     cache: "no-store",
     ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
+    headers: { "Content-Type": "application/json", ...authHeaders(), ...init?.headers },
   });
+  if (res.status === 401) {
+    throw new ApiError(401, "The backend asks for an access token. Add it under Settings.");
+  }
   if (res.status === 204) return undefined as T;
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, errorMessage(body, res.status));
@@ -666,4 +722,22 @@ export const api = {
     request<AutomationRunDetail>(`/api/v1/automation/runs/${id}`, { signal }),
   stopRun: (id: number) =>
     request<AutomationRun>(`/api/v1/automation/runs/${id}/stop`, { method: "POST" }),
+  appSettings: (signal?: AbortSignal) => request<AppSettings>("/api/v1/settings", { signal }),
+  privacySummary: (signal?: AbortSignal) =>
+    request<Record<string, number>>("/api/v1/privacy/summary", { signal }),
+  deleteData: (scope: DeleteScope) =>
+    request<Record<string, number>>("/api/v1/privacy/delete", {
+      method: "POST",
+      body: JSON.stringify({ scope, confirm: "DELETE" }),
+    }),
+  purgeExpired: () => request<Record<string, number>>("/api/v1/privacy/purge", { method: "POST" }),
+  /** Downloads everything as one JSON file. Goes through fetch so the token header is sent. */
+  exportData: async (): Promise<Blob> => {
+    const res = await fetch(`${API_BASE_URL}/api/v1/privacy/export`, {
+      cache: "no-store",
+      headers: authHeaders(),
+    });
+    if (!res.ok) throw new ApiError(res.status, `Export failed (HTTP ${res.status})`);
+    return res.blob();
+  },
 };

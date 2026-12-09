@@ -74,7 +74,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: Clock,
     description: "Activity log and survey status history.",
   },
-  { href: "/settings", label: "Settings", icon: Settings, description: "Application preferences." },
+  {
+    href: "/settings",
+    label: "Settings",
+    icon: Settings,
+    description: "Access token, privacy, data export and backups.",
+  },
 ];
 
 export function isActive(pathname: string, href: string): boolean {

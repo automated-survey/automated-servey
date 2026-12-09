@@ -46,6 +46,8 @@ class AutomationScheduler:
         self.tick_seconds = tick_seconds
         self.pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="automation")
         self.scheduler: BackgroundScheduler | None = None
+        self.retention_days: int | None = None  # set to enable the daily retention purge
+        self._last_purge: datetime | None = None
 
     @property
     def running(self) -> bool:
@@ -73,12 +75,26 @@ class AutomationScheduler:
                 if n := expire_stuck_runs(db):
                     log.warning("watchdog marked %d stuck run(s) timed out", n)
                 due = claim_due_jobs(db)
+                self._maybe_purge(db)
         except Exception:
             log.exception("scheduler tick failed")
             return []
         for job_id in due:
             self.submit(job_id, RunTrigger.SCHEDULED)
         return due
+
+    def _maybe_purge(self, db: Session) -> None:
+        now = datetime.now(UTC)
+        if self.retention_days is None:
+            return
+        if self._last_purge and now - self._last_purge < timedelta(days=1):
+            return
+        from app.services.privacy_service import PrivacyService
+
+        counts = PrivacyService(db).purge_expired(self.retention_days)
+        self._last_purge = now
+        if any(counts.values()):
+            log.info("retention purge (%s days): %s", self.retention_days, counts)
 
     def submit(self, job_id: int, trigger: str) -> Future[int | None]:
         def job() -> int | None:

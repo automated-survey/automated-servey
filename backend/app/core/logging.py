@@ -11,6 +11,7 @@ _REDACT_PATTERNS = [
     re.compile(r"(postgresql(?:\+\w+)?://[^:/\s]+:)[^@\s]+(@)"),
     re.compile(r"(sk-ant-[A-Za-z0-9_-]{4})[A-Za-z0-9_-]+"),
     re.compile(r"((?:password|secret|token|api_key)\s*[=:]\s*)\S+", re.IGNORECASE),
+    re.compile(r"((?:authorization:\s*)?bearer\s+)\S+", re.IGNORECASE),
 ]
 
 
