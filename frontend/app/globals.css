@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Dark-first palette (shadcn/ui token names). */
+:root {
+  --radius: 0.625rem;
+  --background: oklch(0.145 0.005 270);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.18 0.006 270);
+  --card-foreground: oklch(0.96 0 0);
+  --sidebar: oklch(0.16 0.006 270);
+  --primary: oklch(0.72 0.14 250);
+  --primary-foreground: oklch(0.15 0.02 260);
+  --secondary: oklch(0.25 0.008 270);
+  --secondary-foreground: oklch(0.92 0 0);
+  --muted: oklch(0.25 0.008 270);
+  --muted-foreground: oklch(0.68 0.01 270);
+  --accent: oklch(0.24 0.008 270);
+  --accent-foreground: oklch(0.96 0 0);
+  --border: oklch(1 0 0 / 9%);
+  --ring: oklch(0.72 0.14 250 / 60%);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
