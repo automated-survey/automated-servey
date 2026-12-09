@@ -25,6 +25,11 @@ class Settings(BaseSettings):
 
     secret_key: str = Field(default="change_me", repr=False)
 
+    # AI assistant. Leave the key empty to disable AI features.
+    anthropic_api_key: str = Field(default="", repr=False)
+    anthropic_model: str = "claude-opus-5-5"
+    ai_timeout_seconds: float = 60.0
+
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.frontend_url.split(",") if o.strip()]

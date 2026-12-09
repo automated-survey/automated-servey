@@ -122,6 +122,89 @@ export interface SurveyInput {
   status?: SurveyStatus;
 }
 
+export const QUESTION_CATEGORIES = [
+  "demographics",
+  "shopping_behavior",
+  "product_preferences",
+  "brand_awareness",
+  "lifestyle",
+  "personal_opinions",
+  "employment",
+  "household",
+  "sensitive",
+  "eligibility",
+] as const;
+export type QuestionCategory = (typeof QUESTION_CATEGORIES)[number];
+
+export interface ProfileSettings {
+  ai_profile_sharing: boolean;
+  preferred_language: string;
+  updated_at: string;
+}
+
+export interface ProfileFact {
+  id: number;
+  category: QuestionCategory;
+  label: string;
+  value: string;
+  share_with_ai: boolean;
+  is_sensitive: boolean;
+  is_active: boolean;
+  source: string;
+  last_confirmed_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type FactInput = Pick<
+  ProfileFact,
+  "category" | "label" | "value" | "share_with_ai" | "is_sensitive"
+>;
+
+export interface AssistantStatus {
+  configured: boolean;
+  model: string | null;
+  profile_sharing_enabled: boolean;
+}
+
+export interface TranslationResult {
+  translation: string;
+  notes: string[];
+}
+
+export interface ExplanationResult {
+  translation: string;
+  what_is_being_asked: string;
+  ambiguities: string[];
+  vocabulary: { term: string; meaning_vi: string }[];
+  requires_personal_experience: boolean;
+}
+
+export interface ClassificationResult {
+  primary: QuestionCategory;
+  categories: QuestionCategory[];
+  requires_personal_experience: boolean;
+  is_sensitive: boolean;
+  is_eligibility: boolean;
+  reason: string;
+}
+
+export interface DraftResponse {
+  status: "draft" | "needs_input" | "blocked";
+  suggested_answer: string | null;
+  selected_options: string[];
+  based_on_facts: { id: number; label: string }[];
+  facts_shared: { id: number; label: string }[];
+  missing_information: string[];
+  message: string;
+  ai_called: boolean;
+}
+
+export interface QuestionInput {
+  question: string;
+  options?: string[];
+}
+
 // ---- client -------------------------------------------------------------
 
 export class ApiError extends Error {
@@ -204,6 +287,48 @@ export const api = {
     request<Survey>(`/api/v1/surveys/${id}/status`, {
       method: "POST",
       body: JSON.stringify({ status, note: note || null }),
+    }),
+  profileSettings: (signal?: AbortSignal) =>
+    request<ProfileSettings>("/api/v1/profile/settings", { signal }),
+  updateProfileSettings: (
+    input: Partial<Pick<ProfileSettings, "ai_profile_sharing" | "preferred_language">>,
+  ) =>
+    request<ProfileSettings>("/api/v1/profile/settings", {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }),
+  facts: (signal?: AbortSignal) => request<ProfileFact[]>("/api/v1/profile/facts", { signal }),
+  createFact: (input: FactInput) =>
+    request<ProfileFact>("/api/v1/profile/facts", { method: "POST", body: JSON.stringify(input) }),
+  updateFact: (id: number, input: Partial<FactInput & { is_active: boolean }>) =>
+    request<ProfileFact>(`/api/v1/profile/facts/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }),
+  confirmFact: (id: number) =>
+    request<ProfileFact>(`/api/v1/profile/facts/${id}/confirm`, { method: "POST" }),
+  deleteFact: (id: number) => request<void>(`/api/v1/profile/facts/${id}`, { method: "DELETE" }),
+  assistantStatus: (signal?: AbortSignal) =>
+    request<AssistantStatus>("/api/v1/assistant/status", { signal }),
+  translate: (text: string) =>
+    request<TranslationResult>("/api/v1/assistant/translate", {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    }),
+  explain: (input: QuestionInput) =>
+    request<ExplanationResult>("/api/v1/assistant/explain", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  classify: (input: QuestionInput) =>
+    request<ClassificationResult>("/api/v1/assistant/classify", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  draft: (input: QuestionInput & { categories: QuestionCategory[]; user_notes?: string | null }) =>
+    request<DraftResponse>("/api/v1/assistant/draft", {
+      method: "POST",
+      body: JSON.stringify(input),
     }),
   deleteSurvey: (id: number) => request<void>(`/api/v1/surveys/${id}`, { method: "DELETE" }),
 };

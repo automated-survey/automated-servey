@@ -5,8 +5,9 @@ rewards, translate and explain questions, and keep a human in control of every a
 
 Full product spec: [`docs/SURVEY_HUB_MASTER_SPEC.md`](docs/SURVEY_HUB_MASTER_SPEC.md).
 
-**Status:** Phase 2 in progress. Done: foundation, dashboard, survey management (manual entry,
-search, filters, status history). Not yet: earnings tracker, AI assistant, browser assistant,
+**Status:** see the roadmap in the spec. Done so far: foundation, dashboard, survey management,
+AI assistant (translate, explain, classify, grounded drafting) and My Profile. Not yet: earnings,
+browser assistant, scheduler,
 platform integrations. See [`docs/API_SPECIFICATION.md`](docs/API_SPECIFICATION.md).
 
 ## Stack

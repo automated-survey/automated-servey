@@ -40,3 +40,16 @@ completed   → rejected        (platform reversed it)
 unavailable → available
 rejected, expired → (final)
 ```
+
+## Profile
+| Method | Path | Notes |
+|---|---|---|
+| GET/PATCH | `/profile/settings` | `ai_profile_sharing` (master switch, default off), `preferred_language` |
+| GET | `/profile/facts` | Optional `category` filter |
+| POST | `/profile/facts` | `{category, label, value, share_with_ai=false, is_sensitive=false}` |
+| PATCH | `/profile/facts/{id}` | Changing `value` refreshes `last_confirmed_at` |
+| POST | `/profile/facts/{id}/confirm` | Mark as still true today |
+| DELETE | `/profile/facts/{id}` | Hard delete |
+
+## Assistant
+See [AI_INTEGRATION.md](AI_INTEGRATION.md).
