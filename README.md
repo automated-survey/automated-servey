@@ -6,9 +6,8 @@ rewards, translate and explain questions, and keep a human in control of every a
 Full product spec: [`docs/SURVEY_HUB_MASTER_SPEC.md`](docs/SURVEY_HUB_MASTER_SPEC.md).
 
 **Status:** see the roadmap in the spec. Done so far: foundation, dashboard, survey management,
-AI assistant (translate, explain, classify, grounded drafting) and My Profile. Not yet: earnings,
-browser assistant, scheduler,
-platform integrations. See [`docs/API_SPECIFICATION.md`](docs/API_SPECIFICATION.md).
+AI assistant (translate, explain, classify, grounded drafting), My Profile, earnings tracker,
+notifications and history. Not yet: browser assistant, scheduler, platform integrations. See [`docs/API_SPECIFICATION.md`](docs/API_SPECIFICATION.md).
 
 ## Stack
 
@@ -115,8 +114,8 @@ These come from the spec and apply to every phase:
 ## Known limitations
 
 - No authentication yet. Run it on your own machine only (ports are bound to localhost).
-- Earnings chart, automation activity and notifications on the dashboard use sample data
-  (marked "Sample data") until those features exist.
+- Automation activity on the dashboard uses sample data (marked "Sample data") until the
+  scheduler exists.
 - Sorting by reward compares raw numbers across currencies and points.
 - shadcn/ui primitives were written by hand to match the shadcn conventions in `components.json`;
   more can be added later with `npx shadcn@latest add <component>`.

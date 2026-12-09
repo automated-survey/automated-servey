@@ -47,6 +47,7 @@ export interface Survey {
   estimated_reward: string | null;
   reward_currency: string | null;
   estimated_duration_minutes: number | null;
+  time_spent_minutes: number | null;
   survey_url: string | null;
   status: SurveyStatus;
   allowed_next_statuses: SurveyStatus[];
@@ -117,6 +118,7 @@ export interface SurveyInput {
   estimated_reward?: string | null;
   reward_currency?: string | null;
   estimated_duration_minutes?: number | null;
+  time_spent_minutes?: number | null;
   survey_url?: string | null;
   expires_at?: string | null;
   status?: SurveyStatus;
@@ -205,6 +207,107 @@ export interface QuestionInput {
   options?: string[];
 }
 
+export type EarningStatus = "pending" | "confirmed" | "reversed";
+export type TransactionType = "redemption" | "withdrawal" | "adjustment";
+export type TransactionStatus = "pending" | "completed" | "failed";
+
+export interface Earning {
+  id: number;
+  platform_id: number;
+  platform: Platform;
+  survey_id: number | null;
+  amount: string;
+  currency: string;
+  status: EarningStatus;
+  earned_at: string;
+  confirmed_at: string | null;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EarningInput {
+  platform_id?: number;
+  survey_id?: number;
+  amount: string;
+  currency: string;
+  status?: EarningStatus;
+  note?: string | null;
+}
+
+export interface Transaction {
+  id: number;
+  platform_id: number;
+  platform: Platform;
+  type: TransactionType;
+  amount: string;
+  currency: string;
+  status: TransactionStatus;
+  method: string | null;
+  occurred_at: string;
+  note: string | null;
+  created_at: string;
+}
+
+export interface TransactionInput {
+  platform_id: number;
+  type: TransactionType;
+  amount: string;
+  currency: string;
+  status?: TransactionStatus;
+  method?: string | null;
+  note?: string | null;
+}
+
+export interface CurrencyTotals {
+  currency: string;
+  pending: string;
+  confirmed: string;
+  reversed: string;
+  paid_out: string;
+  adjustments: string;
+  balance: string;
+  hours_on_confirmed: string | null;
+  per_hour: string | null;
+}
+
+export interface MonthPoint {
+  month: string;
+  currency: string;
+  confirmed: string;
+  pending: string;
+}
+
+export interface EarningsSummary {
+  totals: CurrencyTotals[];
+  monthly: MonthPoint[];
+}
+
+export type NotificationKind =
+  | "new_survey"
+  | "connection_issue"
+  | "workflow_failure"
+  | "approval_required"
+  | "survey_unavailable"
+  | "reward_updated"
+  | "record_reward";
+
+export interface AppNotification {
+  id: number;
+  kind: NotificationKind;
+  title: string;
+  body: string | null;
+  link: string | null;
+  created_at: string;
+  read_at: string | null;
+}
+
+export interface RecentSurveyEvent extends SurveyEvent {
+  survey_id: number;
+  survey_title: string;
+  platform_name: string;
+}
+
 // ---- client -------------------------------------------------------------
 
 export class ApiError extends Error {
@@ -250,7 +353,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-export function toQueryString(query: SurveyQuery): string {
+export function toQueryString(query: SurveyQuery | Record<string, unknown>): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
     if (value === undefined || value === null || value === "") continue;
@@ -330,5 +433,37 @@ export const api = {
       method: "POST",
       body: JSON.stringify(input),
     }),
+  earnings: (query: { survey_id?: number } = {}, signal?: AbortSignal) =>
+    request<Earning[]>(`/api/v1/earnings${toQueryString(query)}`, { signal }),
+  earningsSummary: (signal?: AbortSignal) =>
+    request<EarningsSummary>("/api/v1/earnings/summary", { signal }),
+  createEarning: (input: EarningInput) =>
+    request<Earning>("/api/v1/earnings", { method: "POST", body: JSON.stringify(input) }),
+  confirmEarning: (id: number) =>
+    request<Earning>(`/api/v1/earnings/${id}/confirm`, { method: "POST" }),
+  reverseEarning: (id: number) =>
+    request<Earning>(`/api/v1/earnings/${id}/reverse`, { method: "POST" }),
+  deleteEarning: (id: number) => request<void>(`/api/v1/earnings/${id}`, { method: "DELETE" }),
+  transactions: (signal?: AbortSignal) =>
+    request<Transaction[]>("/api/v1/transactions", { signal }),
+  createTransaction: (input: TransactionInput) =>
+    request<Transaction>("/api/v1/transactions", { method: "POST", body: JSON.stringify(input) }),
+  updateTransaction: (id: number, input: { status?: TransactionStatus }) =>
+    request<Transaction>(`/api/v1/transactions/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }),
+  deleteTransaction: (id: number) =>
+    request<void>(`/api/v1/transactions/${id}`, { method: "DELETE" }),
+  notifications: (query: { unread?: boolean; limit?: number } = {}, signal?: AbortSignal) =>
+    request<AppNotification[]>(`/api/v1/notifications${toQueryString(query)}`, { signal }),
+  unreadCount: (signal?: AbortSignal) =>
+    request<{ unread: number }>("/api/v1/notifications/unread-count", { signal }),
+  markRead: (id: number) =>
+    request<AppNotification>(`/api/v1/notifications/${id}/read`, { method: "POST" }),
+  markAllRead: () =>
+    request<{ unread: number }>("/api/v1/notifications/read-all", { method: "POST" }),
+  recentEvents: (limit = 50, signal?: AbortSignal) =>
+    request<RecentSurveyEvent[]>(`/api/v1/surveys/events/recent?limit=${limit}`, { signal }),
   deleteSurvey: (id: number) => request<void>(`/api/v1/surveys/${id}`, { method: "DELETE" }),
 };

@@ -18,6 +18,8 @@ export interface SurveyFormValues {
   estimated_reward: string;
   reward_currency: string;
   estimated_duration_minutes: string;
+  /** Minutes you actually spent. Only editable once the survey exists. */
+  time_spent_minutes: string;
   expires_at: string; // datetime-local value, local time
   description: string;
   status: "discovered" | "available";
@@ -31,6 +33,7 @@ export const EMPTY_FORM: SurveyFormValues = {
   estimated_reward: "",
   reward_currency: "USD",
   estimated_duration_minutes: "",
+  time_spent_minutes: "",
   expires_at: "",
   description: "",
   status: "available",
@@ -52,6 +55,7 @@ export function surveyToForm(s: Survey): SurveyFormValues {
     estimated_reward: s.estimated_reward ?? "",
     reward_currency: s.reward_currency ?? "USD",
     estimated_duration_minutes: s.estimated_duration_minutes?.toString() ?? "",
+    time_spent_minutes: s.time_spent_minutes?.toString() ?? "",
     expires_at: toLocalInput(s.expires_at),
     description: s.description ?? "",
     status: "available",
@@ -80,6 +84,12 @@ export function formToInput(v: SurveyFormValues): SurveyInput | string {
     return "Duration must be a whole number of minutes.";
   }
 
+  const spentText = v.time_spent_minutes.trim();
+  const spent = spentText ? Number(spentText) : null;
+  if (spent !== null && (!Number.isInteger(spent) || spent < 0 || spent > 1440)) {
+    return "Time spent must be a whole number of minutes (0 to 1440).";
+  }
+
   let expires: string | null = null;
   if (v.expires_at) {
     const d = new Date(v.expires_at);
@@ -95,6 +105,7 @@ export function formToInput(v: SurveyFormValues): SurveyInput | string {
     estimated_reward: reward || null,
     reward_currency: reward ? currency : null,
     estimated_duration_minutes: duration,
+    time_spent_minutes: spent,
     expires_at: expires,
     description: v.description.trim() || null,
     status: v.status,
@@ -137,12 +148,15 @@ export function SurveyForm({
           estimated_reward: input.estimated_reward,
           reward_currency: input.reward_currency,
           estimated_duration_minutes: input.estimated_duration_minutes,
+          time_spent_minutes: input.time_spent_minutes,
           expires_at: input.expires_at,
           description: input.description,
         });
         router.push(`/surveys/${surveyId}`);
       } else {
-        const created = await api.createSurvey(input);
+        const { time_spent_minutes: _spent, ...createInput } = input;
+        void _spent;
+        const created = await api.createSurvey(createInput);
         router.push(`/surveys/${created.id}`);
       }
     } catch (err) {
@@ -248,6 +262,20 @@ export function SurveyForm({
               onChange={(e) => set("estimated_duration_minutes", e.target.value)}
             />
           </Field>
+          {editing && (
+            <Field
+              label="Time you spent (minutes)"
+              htmlFor="time_spent_minutes"
+              hint="Used for your earnings-per-hour figure."
+            >
+              <Input
+                id="time_spent_minutes"
+                inputMode="numeric"
+                value={values.time_spent_minutes}
+                onChange={(e) => set("time_spent_minutes", e.target.value)}
+              />
+            </Field>
+          )}
           <Field label="Expires" htmlFor="expires_at" hint="Optional. Your local time.">
             <Input
               id="expires_at"

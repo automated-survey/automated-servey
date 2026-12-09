@@ -1,20 +1,32 @@
 "use client";
 
-import { CheckCircle2, Clock, ListChecks, Plug, Wallet } from "lucide-react";
+import { BadgeCheck, CheckCircle2, Clock, Hourglass, ListChecks, Wallet } from "lucide-react";
 
 import { ErrorState } from "@/components/states";
-import type { SurveySummary } from "@/lib/api";
+import type { CurrencyTotals, SurveySummary } from "@/lib/api";
 import { formatTotals } from "@/lib/format";
 import type { ApiState } from "@/lib/use-api";
 
 import { StatCard } from "./stat-card";
 
+function pick(totals: CurrencyTotals[] | null, key: "pending" | "confirmed") {
+  if (!totals) return null;
+  return formatTotals(
+    totals
+      .filter((t) => Number(t[key]) !== 0)
+      .map((t) => ({ currency: t.currency, amount: t[key] })),
+  );
+}
+
 export function SummaryCards({
   state,
   onRetry,
+  rewards,
 }: {
   state: ApiState<SurveySummary>;
   onRetry: () => void;
+  /** Per-currency reward totals; null while loading or if the earnings call failed. */
+  rewards: CurrencyTotals[] | null;
 }) {
   if (state.kind === "error") return <ErrorState message={state.message} onRetry={onRetry} />;
   const loading = state.kind === "loading";
@@ -24,14 +36,10 @@ export function SummaryCards({
   const hasSurveys = (s?.total ?? 0) > 0;
 
   return (
-    <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-      <StatCard
-        label="Platforms"
-        loading={loading}
-        value={s ? String(s.platforms) : null}
-        hint="Manual entry for now"
-        icon={Plug}
-      />
+    <section
+      aria-label="Key figures"
+      className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
+    >
       <StatCard
         label="Available surveys"
         loading={loading}
@@ -61,6 +69,22 @@ export function SummaryCards({
         hint="Estimates only, not income"
         emptyHint="No reward amounts recorded"
         icon={Wallet}
+      />
+      <StatCard
+        label="Pending rewards"
+        loading={rewards === null && loading}
+        value={pick(rewards, "pending")}
+        hint="Recorded, not yet confirmed"
+        emptyHint="Nothing pending"
+        icon={Hourglass}
+      />
+      <StatCard
+        label="Confirmed rewards"
+        loading={rewards === null && loading}
+        value={pick(rewards, "confirmed")}
+        hint="Credited by the platform"
+        emptyHint="No confirmed rewards yet"
+        icon={BadgeCheck}
       />
     </section>
   );
